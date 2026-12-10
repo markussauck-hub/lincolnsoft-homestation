@@ -101,11 +101,22 @@ details.opts summary::-webkit-details-marker{display:none}
 .list{width:100%;border-collapse:collapse;font:400 18px/1 Kalam,"Segoe Print","Bradley Hand",cursive;font-variant-numeric:tabular-nums}
 .list th{font:700 14px "Alegreya Sans",sans-serif;color:#1d1b16;text-align:right;padding:6px 4px;position:sticky;top:0;background:var(--paper);border-bottom:1px solid #9fb3d1}
 .list th:nth-child(2),.list td:nth-child(2){text-align:left}
-.list td{text-align:right;padding:4px;height:30px;border-bottom:1px solid #c9d6ea;white-space:nowrap}
+.list td{text-align:right;padding:3px 4px;height:28px;border-bottom:1px solid #c9d6ea;white-space:nowrap}
 .list td:nth-child(2){font:400 14px "Alegreya Sans",sans-serif;color:#46506a;white-space:normal}
 .list td.neg{color:#b02a2a}
 .list tfoot td{font-weight:700;border-top:2px solid #1d1b16;border-bottom:0;color:#1d1b16;font-size:20px}
 .empty{font:400 17px Kalam,"Segoe Print","Bradley Hand",cursive;color:#68728a;padding:12px 2px}
+.sinfo{font-size:14px;color:#46506a}
+.list tr.cur td{background:#fff3b8}
+.list td.dim{color:#9aa6bd}
+.sum{width:100%;border-collapse:collapse;font:400 17px/1 Kalam,"Segoe Print","Bradley Hand",cursive;font-variant-numeric:tabular-nums;margin-top:4px;border-top:2px solid #1d1b16}
+.sum td{text-align:right;padding:4px;white-space:nowrap;border-bottom:1px solid #c9d6ea}
+.sum td:first-child{text-align:left;font:400 13px "Alegreya Sans",sans-serif;color:#46506a;white-space:normal}
+.sum tr.tot td{font-weight:700;font-size:20px;color:#1d1b16;border-bottom:0}
+.sum tr.tot td:first-child{font:700 14px "Alegreya Sans",sans-serif}
+.block select{font-size:15px;color:#1d1b16;background:#fff;border:1px solid #b9ad92;border-radius:8px;padding:4px;min-height:40px;flex:1}
+.rank{margin:6px 0 10px;padding:0;list-style:none}
+.rank li{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #e5dcc6;font-size:17px}
 .rules{margin-top:10px;color:#2d2a22;font-size:14px}
 .rules summary{cursor:pointer;font-weight:700;min-height:32px}
 .rules p{margin:6px 0}
@@ -118,11 +129,13 @@ details.opts summary::-webkit-details-marker{display:none}
 <header class="top">
   <h1>Skat</h1>
   <div class="status" id="status">Drei am Tisch: du, Ilse und Kurt.</div>
+  <button class="tbtn" id="snd" aria-pressed="true">Ton an</button>
   <details class="opts" id="opts"><summary class="tbtn">Einstellungen</summary>
     <div class="optbox">
       <label>Kartenbild <select id="o-deck"><option value="four">Turnierbild, vierfarbig</option><option value="two">Französisch, zweifarbig</option></select></label>
       <label>Tempo <select id="o-speed"><option value="1.6">gemächlich</option><option value="1">normal</option><option value="0.5">zügig</option></select></label>
       <label>Spielstärke <select id="o-ms"><option value="250">gut</option><option value="900">stark (denkt länger)</option></select></label>
+      <label>Spiele je Serie <select id="o-len"><option value="12">12</option><option value="24">24</option><option value="36">36 (Preisskat)</option></select></label>
       <label>Augen während des Spiels zeigen <input type="checkbox" id="o-pts"></label>
       <label>Gegnerkarten offen (zum Lernen) <input type="checkbox" id="o-open"></label>
     </div>
@@ -138,16 +151,16 @@ details.opts summary::-webkit-details-marker{display:none}
     <div id="panelbox"></div>
   </section>
   <aside class="block" aria-label="Skatliste">
-    <div class="bhead"><h2>Skatliste</h2>
-      <select id="o-score" aria-label="Wertung"><option value="std">einfache Wertung</option><option value="sf">Seeger-Fabian</option></select></div>
+    <div class="bhead"><h2>Skatliste</h2><span class="sinfo" id="sinfo"></span></div>
     <div class="listwrap" id="list"></div>
-    <div class="row" style="margin-top:8px"><button class="cbtn small" id="newlist">Neue Liste</button></div>
+    <div id="sum"></div>
+    <div class="row" style="margin-top:8px"><select id="sview" aria-label="Serie ansehen"></select><button class="cbtn small" id="newlist">Neue Serie</button></div>
     <details class="rules"><summary>Kurz erklärt</summary>
       <p><b>Grundwerte:</b> Karo 9, Herz 10, Pik 11, Kreuz 12, Grand 24. Null 23, Null Hand 35, Null ouvert 46, Null ouvert Hand 59.</p>
       <p><b>Spielwert</b> = Grundwert × (Spitzen + 1 für das Spiel, je +1 für Hand, Schneider, Schneider angesagt, Schwarz, Schwarz angesagt, Ouvert).</p>
       <p><b>Gewonnen</b> mit 61 Augen. Wer weniger erreicht als gereizt, ist überreizt. Verloren zählt doppelt.</p>
       <p><b>Reizen:</b> Mittelhand sagt, Vorhand hört. Danach sagt Hinterhand dem Übriggebliebenen. Vorhand spielt zum ersten Stich aus.</p>
-      <p><b>Seeger-Fabian:</b> gewonnen +50 zusätzlich, verloren −50, und bei einem verlorenen Spiel bekommen beide Gegner je 40.</p>
+      <p><b>Preisskat (Seeger-Fabian):</b> Die Liste zählt gewonnene Spiele einfach und verlorene doppelt. Dazu kommen 50 für jedes gewonnene Spiel und −50 für jedes verlorene, und am Dreiertisch bekommen bei jedem verlorenen Spiel die beiden Gegner je 40. Eine Serie hat 36 Spiele, eingepasste zählen mit.</p>
     </details>
   </aside>
 </main>
@@ -751,9 +764,19 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('skat.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('skat.' + k, JSON.stringify(v)); } catch (e) {} }
 };
-const opt = Object.assign({ deck: 'four', speed: '1', ms: '250', pts: true, open: false, score: 'std' }, store.get('opt', {}));
+const opt = Object.assign({ deck: 'four', speed: '1', ms: '250', pts: true, open: false, sound: true, len: '36' }, store.get('opt', {}));
+// Serien wie beim Preisskat: cur = laufende Serie, done = abgeschlossene
+function loadSeries() {
+  let s = store.get('series', null);
+  if (!s) { const old = store.get('list', []); s = { n: 1, cur: old.slice(0, 36), done: [] }; }
+  return s;
+}
+let SER = loadSeries(), VIEW = -1; // VIEW -1 = laufende Serie, sonst Index in SER.done
+const saveSer = () => store.set('series', SER);
+const serLen = () => +opt.len;
+const serFull = () => SER.cur.length >= serLen();
 
-function fresh() { return { st: null, dealer: 2, list: store.get('list', []), bubble: ['', '', ''], info: null, sel: [], hint: -1, hold: false, shown: null, anim: null, nr: store.get('list', []).length }; }
+function fresh() { return { st: null, dealer: 2, bubble: ['', '', ''], info: null, sel: [], hint: -1, hold: false, shown: null, anim: null }; }
 const delay = ms => ms * +opt.speed;
 const roleOf = (b, p) => p === b.vh ? 'Vorhand' : p === b.mh ? 'Mittelhand' : 'Hinterhand, gibt';
 
@@ -768,12 +791,74 @@ function cardHTML(c, cls, attrs) {
   return `<button class="card s${s} ${cls || ''}" data-c="${c}" aria-label="${name}" ${attrs || ''}><span class="ix"><b>${R}</b><i>${Y}</i></span>${mid}<span class="ix br"><b>${R}</b><i>${Y}</i></span></button>`;
 }
 
+// ---------- Geräusche ----------
+// Rutschen, Buchseite und Klopfen aus dem Sonniss-GDC-Paket (lizenzfrei), Karten und Mischen synthetisch
+const SND_DATA = {"stich": "SUQzBAAAAAAAIlRTU0UAAAAOAAADTGF2ZjYzLjEuMTAyAAAAAAAAAAAAAAD/+1DAAAAAAAAAAAAAAAAAAAAAAABJbmZvAAAADwAAABYAABLFABYWFhYhISEhISwsLCw3Nzc3N0JCQkJNTU1NTVhYWFhkZGRkZG9vb296enp6eoWFhYWQkJCQkJubm5ubpqamprKysrKyvb29vcjIyMjI09PT097e3t7e6enp6fT09PT0/////wAAAABMYXZjNjMuMS4AAAAAAAAAAAAAAAAkA3AAAAAAAAASxdpDvAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//tQxAAACWhfLtRkAAGXHqxXHmAAEAAAk3sEEMdjAGAyaexEdKm4IFDCwFAaGV6ZYNA8M3fhBc8+CAYKOB+CAPvEAIfPlAQdKAhUD7/ghDCz/1ggcy4Pg/KA+///BCCDpfGMJAn8c3ydnKBliagq5HMtokdTn6lPZIDChyaEccdIQhhNPpRqZMRss2drKw2Z7XXT3/gTXqXKi819u/f4+y6/3T9bT9/+f//Nlnbx/6Us6j6GOe5o4gMjv9Vi7VrOUdX////rAkMAAA3C/j1nkf/7UsQFAAukwWEc8wABcRasoPSNIG0FUWyAnIyZU7G5rlncm87kzJoeTc1SeUYQ4UVOHZBfwxLv73tt78f1XjE0vX0yK35BdKYqWzK9vjwYIhBvYwhOqHCr5pKwKL0l3tfWYbYhKe/1oCuBARMUOSIpZYBvEecC8oQsKi5EIyjg3Rc0K9O0oBANXhiQa/2kGCuKadJm98dCIvQPlta7q8j3nqdIWywGGBcJA0FJN7RIgLZoeoWFhZr0qHJmYrctjnf//o0qJisapNKK2M8nDEXI//tSxAYAC8zDaYewZ0F4Du2w8ZogOk4ilSQBExgZksniIVi3KsSxqRuVWvMRskimw1M8xCmCXLX5E/SRSdNO8a/IeR5kxEcOl9BISA2S59glDwuMQXSkjDKeFWklp3V2ehspcAUp/eU243ImpFshyrThYCSpM5kPeog03z2xvrcejyLlUAAOCEDpZtshxKQqbpDKUEWRwbTWMDwsIQKDSxhMNvHAJyWmS6wUEBpBtZxo0XFUPEBSkKuc6VVsu92arn0f7qEVCakjZKABIKheHqT/+1LEBYALsIVrp6RtAXAU7TDzDagLmUx+mrESx7qou8Y8UoYDD1Tih2a6cO3S8WIvYxU8vBnEp8aSQmbun0Qg+SF0DGjHguIxy4wm0X6Uptc9hjQkfnZcWTdetTd8Phi4eioiQv7Z8AQpEEAAjYyW9lFPFQXxQniXpMpZmownjxJBLVJDm3sbB9UdV4ZrJdwU5g4k2MRzanS46RKPCPIpY1aGOQFeIggbeiyWVaMBU8xA9maj3uJfdt2bX2NjcjYt1iaVKQbmaKQQKUgXjGHcmf/7UsQGgAwkeWenpGzBVJTspPMN2DlJ+cDmTVrUKSaYqCJSgYGW3TPJJKfH4mIkd2JbwdWqe3txlUelg8GodUGlLhtQNnw0ZkXgZYakng2UHFhADapr26xdRoDQoKqtfNjE32mNL1HddYdrkIADaJLokh9l6Oc4FO4HEseG5KBlVbNpdUCkhoUqYZwcQaBes1MHFZEKGPlfMlWdBFVhG/3pu7sgiZaJRVYsLAd+cT9mIO3yFNaO7Y9bXnvtbKsVff0cZKJICcwoy7nGpDjYU2Yk//tSxAkAC/TNbaeYbMGREm20xIyxp3mg+a1G/ByAI6diT07NzU90MIwfTiFMnN1Hrt8CnW/PO/U6TsWRU8sIRmWnefhHDJ0gd8ow+965tr0oq1wzMJLsZqGWEg+QKKI08+xRyyjMJJAAKlEwrQAKPwRBilRZASAguIkrGBqi53409TqsHHFoz/JAgcRLOZvClNQdZ0N0yUxjGGq0MCYcif93bkjllPdv96U6ZnrzOx+f3mFWmVNqIpp2bHz8o/Zmu33+77/7tHbpnESAAAkoDoL/+1LEBQALbNtxpJhsQU6W7rTDDYgNgyRgDAyKw2LBtyIEOpAgMX7hOsquaHuxUnRSNV0IZ5W84ROpU7SOICSO6nq+pPu91YiveIh2OjqAhkNvBc4ZDy7Gua4haLtoDP/eQ6ENZs0xfx6sosIEJ0GzSUti5BDwvmLUojReZoCA1nnPvghkCnFhK0FbmAixNLln9hCQX534wP9AuVPKJ7qdOB3CRYNsn1fzwgeldXbEDbhxTu/1SKVDv5BCh3VUQiRKAKlA7xJX2EYRzNwqlE5QTv/7UsQLgApsNXnmGMwBTYcu9MYYmIwIkgUwkMQbkVh0AFzTgsIASDpIAqJGyITC4YAwFVSbDrA/ecfqtJuUf8U73f8WLHTUwhoEp+/e96D/tXJfLqkiSACZANB2Og/j+oRiqJDPgoOyeekTghCDmOo5A6oiEpMEWCYEA6IQK5oGShQCB7FTjGlFEAGaDEebnigYEUlfZtu/zQfCdqQgBl+m3Xbqpr/LLIiAAAE6elofhuKj0qYoFzBVrAakFjzSQWRKNIPHjig0eLuDBcoCTIoF//tSxBYACkQzd6YwxMFMCy849gzhjaGB5sAhIGQSCaXELjiaKxOvqZ6QCfpp0ighpbp196FGslvY38dLy6u7mJMAVgbogIspOCwotCmIkFZaEz4/ma1gtxw85BiNBctPIQaG/A9Dsn9q69+nOZ0DbGcdQhomU+V6jdJbvo+5+53rrqfvj9//NqH0v/f9/VV1ZoZEMgFALAbFkaRFNTkqkUcUhVdRECiNe1BGw3uVXjpbiQeKhi7DmQrmvZOHTKuGmZhHpDcawiMPvHvELnXEKnH/+1LEIQAJ1KF5xgRzAUiQb3z2DODyDg80imi0EWtZTa9kw8uzsoGSSAS4SiZhNNsLsgBKDANx0MERMJzicna8kcoJKBIJNSSRy48jKzWnTYk9ocL8EYRMCIoI0i6qZawsLhQJqGuQckEwxX9/cdEdb/2IvZmZZ2ZUNNEEu4QRcSieOxZBwIrDK5EVIRKIGIoHhOlrX2hX5Dg6AIFwMRYLB+1rHyrasUgUAjlPAQgGxzVK/2IRPs9S2AKFnQk3rQ457hWpol3RmUyJJIScL8k2YP/7UsQugAn4R3/mJGdBQ5mvvPYMcGIcAUdFZXI9TBaXzEvyvUL2KBWBTYyLjgrIsz4Ru2jn0yPs//XOXTc+0kzubz5vT+Ugse0RDAuypeK4rFfWk9Yx/69a210zaIgC8esQuaaUR+kjsfZlDIlOlnuV2aWt69PwnknTHdTtU2va9RO/V2Mi3Q5nCsHvtBPfp384OCYniQ6OaACwBcXemR0X+gDBYBIKPWOzDtCq6QzGYiAAvi4vCOlHE9LDWFih8Yq0Fdz65+GsR4pQSv9DCSSU//tSxDwACly9eYekaQFEGW84wY4I95Sscj/RPyLhmx3JNWUoINczp6+s5nlIOAo8kUOmCxDZF1dfpKJB8jWh9t8v3uMgAEySN+U1AU6mHCBNmlA9BUdTKyNqMVARx2hFsuggaG88kdx6EzQm5VQS51NogkIQAcIzVoEFeumvSYQfhhiMGi95RoSseIsgZ+emKENVEw8MzCYpkAJSi0txUm4djq6NA7nwfUhWmLjRJNnuGztRFPeNQwWZ1hOfHCdFGegN70kTxFsgRJj+eNCGE6D/+1LESAAKPM91Z6RowUCLr/z2DGhjkusYO8XYup72+X/ZpbOT9WqT5WpkoADVjVkJQqQxOXaVCSvJ7LEWKIpmbgGdmd9KQk6ua/XQnbypTMved/huwemRMDcL5ioIp0joAIgwg2J5gBkUMxlvbSnsvexZNp2pPVou3m+qiQABToGwrLY/FhUCgYw2iKhlcnOIjJxpHc45rBxlSRQ0atuI2tWoYQsRCq0i1p9osZMAyhrnqaG0PWd/fbZZTdeLV4yi2HkNHH/il/6libZpiVQkyf/7UsRVAAoos3mGGG0BRQqv9MSMuAU7hNjoJ4jCKCooqoKxibGkQ+Eyja/SubDKJgHB1bBIYBINqeeTckYkxzoYPE1gg97Aq408aFWq43sTsJPYlNTsSkc8SsoLmjRFm+m9qqHiIZCrRBTcGrBHcayEHCYajAcRLfXng+F944OTFg5apbNbbc7MV5Ow0BGqhHMR8KCEMx5QBIPjJHEpoVak4y4o5dUjKpDoCcNGKXSpSppf9Kp5mKeDRDaRASeJq3AbDoiJD0bGZhpUXYPmKNRR//tSxGGACng1g+exIQFJinA89hgwUUIz5dPXecknwCxwJoLAY0OnFpGskCboPjVPBww1lStsFz0Oe5aWsr9aPlVqFrkJuSu1SjmXiGRiNBBbKNg7CUEwKDeMEEbZSOhraWB2NHpplrJSyDrLeHhGB1nwyMOvW4cLPDSM5GlAQTW9aiSnoPiY6lVkad0KpZ3UFrUN1adWm1WdV3Z3UzaRIKcD+OAUFwjrBNGCkVLySfDunKS2hizAiXmS2fUdq7PRmLe30weHAIRUlAwNLj0izlj/+1LEbAAKAEuB57DBQTuH77jGGJjxEkeK0qYgxTHpUnuIW1R3y26lyv2scy0zKymYIogFPGmqIB9k3IS3nYtIogOAkPRJxMXYm+vEu6QzqgxSrGbBMYkdnhwj1Q1IuVSYeSQs393DWY4kcaSI9UDgVl0uZxiy9rhlj2CtF2t60GswRKBh7DjUDxky5xLSZ4p6c1I0SQEnQBHhEN0wyHcbjkrFYnoyqX7ssaukdA9TBC5pwkPlaFm7IecQpkh0ysMpsc5DakEVNaS+d+f6wRApUv/7UsR6gAn0W4HnsMGBiRTvvPSNICUe0JX2qtcZq6kSE6LUokLj7FkC+N3NES7OyGKgC2B5cUMRyyVwPNkoeyMaGIFVR+tcQm1FMWAGKhkx7irbPzshwo7y5TKn06wRcScZymiqVc6PDANsPIA4shJFoeJ3x4msd01aZYK7TC/lBxZHuDZYYRRIBKVMeC9L2h51kyLG8KARhouh5kFiCiZQiXLRyRC3vSkNnWUwZIHw1AB8kdEIoLB1AQCQueQ88GZEXOiMjJ/7cw5H01ernCwA//tSxH+ACyzPfeYYbEFale849gyooF1zTHElNNMrOqmTbIKUoAhkaQKhCKB2hVj8HtFg0H8olSJRzZhYh6WMuZjEJZlTcSiYh8W0vUNE7XMuDpJwqa0jAqdQNSwNDaRykIoPezi/Qae1wcQZSg2N0/TVh6qImoI4kgXLQYle4scIAgCWoHUm8eEAiHh+VOUFk+trrEPJydU8f1IvZypkWfT4VIjL0te+skpCqlE384w0QoTsphMRDnJpcLtVm5kEjL71d5hUZUeGIigAFo8+kvf/+1LEhYAKpGd756RnAVgNr3yWDDhWabWROhF4stweUizDjijAd406jzT2KzamH7DVxR7+dB5Ugj7cPGyi5RPDhc0FDYXICxM4KAFDGGgVN1tvyJlR4Ls17yKb63u//oWHmIhWRCZZBTlFpaoCODEwEgvmA1gaApH1Q839zA6aOZ0ufB0iGnG0ioTg2FJERGgi4sOBoTTYNhd5VDCL20AmIamObrqE1Yz6yLuHGj7dUZ61M807q6kZRIJcoyOnRAMgSEcIx1JKkSVpw3CeqQXwSv/7UsSNgApgy33mDFFBWhIt+YMNmI348sjXnJ+/Nb7KpLCVimjA6IwFsvkSR0RVeDTyTjQlJdY0FRqsrFbs6lSWNd6KzqnmlrQkIxWEQiAAAAIABOsIQbi2v+m6oput/gLIdHp4Z/wFlEFpjgEWIRBb+TJeLPE6jpAIsQwZVJbeOSKiJ8DEI6jEnTiSXyCkyF0QFhD8RnzIyPjkmT/iEqiqGWknEJlKSMVoo/yHjOjZHo6OsiRqXkTVjE1LqLL/4s0nhyzEZkzKJUIuoyVR0ddf//tSxJaACkRDc+ewwMFHC61+mGAA/3TUcMWQOAMsOEOr/6r//qtAZAP+YVITn///Oepv/qao6RY4bHHKIwPhKPBaA0HJgjAtABByQBcAEDofBaD4Hw2caiSRQbETfhf83nfCfFdBBeDehRwK4JBeDcZMQU1FMy4xMDCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqr/+1LEooATSU8/mZkAASoXEouCcAGqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg==", "skat": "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", "klopf": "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"};
+const Snd = (() => {
+  let ctx = null, master = null, noise = null;
+  const buf = {};
+  function ensure() {
+    if (!opt.sound) return null;
+    try {
+      if (!ctx) {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        master = ctx.createGain(); master.gain.value = 0.7; master.connect(ctx.destination);
+        noise = ctx.createBuffer(1, ctx.sampleRate * 0.4, ctx.sampleRate);
+        const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        for (const k in SND_DATA) {
+          const bin = atob(SND_DATA[k]), a = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+          ctx.decodeAudioData(a.buffer).then(b => { buf[k] = b; }, () => {});
+        }
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+    } catch (e) { return null; }
+    return ctx;
+  }
+  const panFor = p => p === 1 ? -0.55 : p === 2 ? 0.55 : 0;
+  function out(pan) {
+    const g = ctx.createGain();
+    if (ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = pan; g.connect(pn); pn.connect(master); } else g.connect(master);
+    return g;
+  }
+  // eine Karte schnalzt auf den Filz
+  function snap(t, pan, vol, freq, len) {
+    const src = ctx.createBufferSource(); src.buffer = noise;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 0.8;
+    const g = out(pan);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.002); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    src.connect(bp); bp.connect(g); src.start(t, Math.random() * 0.3, len + 0.02);
+    const o = ctx.createOscillator(), og = out(pan); o.frequency.value = 120;
+    og.gain.setValueAtTime(vol * 0.35, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+    o.connect(og); o.start(t); o.stop(t + 0.06);
+  }
+  return {
+    unlock: ensure,
+    card(p) { if (!ensure()) return; snap(ctx.currentTime + 0.01, panFor(p), 0.55, 2200 + Math.random() * 900, 0.07); },
+    deal() {
+      if (!ensure()) return;
+      let t = ctx.currentTime + 0.02;
+      for (let i = 0; i < 26; i++) { snap(t, (Math.random() - 0.5) * 0.4, 0.12, 4200, 0.018); t += 0.018 + (i < 13 ? 0.006 : 0.002); }
+      t += 0.25;
+      for (let i = 0; i < 10; i++) { snap(t, [-0.55, 0.55, 0][i % 3], 0.3, 2600, 0.05); t += 0.09; }
+    },
+    clip(k, p, vol) {
+      if (!ensure() || !buf[k]) return;
+      const src = ctx.createBufferSource(); src.buffer = buf[k];
+      const g = out(panFor(p)); g.gain.value = vol || 0.8; src.connect(g); src.start();
+    }
+  };
+})();
+
 // ---------- Ablauf ----------
 function newGame() {
+  if (serFull()) startSeries();
+  G.serEnd = false;
   G.dealer = (G.dealer + 1) % 3;
   G.st = S.deal(G.dealer);
   G.bubble = ['', '', '']; G.sel = []; G.hint = -1; G.shown = null; G.hold = false; G.anim = null; G.res = null;
   G.info = [0, 1, 2].map(p => S.assessHand(G.st.hands[p], (p - G.st.bid.vh + 3) % 3));
+  Snd.deal();
   advance();
 }
 function advance() {
@@ -823,6 +908,7 @@ function aiDeclare() {
       const pl = S.planAfterPickup(st.hands[d].concat(st.skat), st.bid.value, d === st.bid.vh ? 0 : 1);
       st.hands[d] = pl.hand; st.skat = pl.discard; g = pl.g;
       G.bubble[d] = 'Ich nehme den Skat';
+      Snd.clip('skat', d);
     }
     render();
     timer = setTimeout(() => { G.bubble[d] = S.gameName(g); begin(g); }, delay(1000));
@@ -838,13 +924,19 @@ function begin(g) {
 function play(c) {
   const st = G.st, s = st.play, p = s.turn;
   S.playCard(st, c);
+  Snd.card(p);
   G.anim = { c, p }; G.hint = -1;
   if (!s.trick.length) {
     G.hold = true;
     G.shown = s.history[s.history.length - 1];
     if (st.phase === 'done') record(st.result);
     render();
-    timer = setTimeout(() => { G.hold = false; G.shown = null; advance(); }, delay(1250));
+    timer = setTimeout(() => {
+      Snd.clip('stich', G.shown.winner, 0.6);
+      G.hold = false; G.shown = null;
+      if (st.phase === 'done') Snd.clip('klopf', 0, 0.9);
+      advance();
+    }, delay(1250));
     return;
   }
   advance();
@@ -852,9 +944,12 @@ function play(c) {
 function record(r) {
   if (G.st.recorded) return;
   G.st.recorded = true;
-  G.nr++;
-  G.list.push(r.passed ? { passed: true } : { d: r.decl, game: r.game, v: r.value, won: r.won, over: !!r.overbid });
-  store.set('list', G.list);
+  if (serFull()) return;
+  const e = r.passed ? { passed: true } : { d: r.decl, game: r.game, v: r.value, won: r.won, over: !!r.overbid };
+  e.g = G.st.dealer;
+  SER.cur.push(e);
+  saveSer();
+  VIEW = -1;
 }
 
 // ---------- Darstellung ----------
@@ -863,8 +958,8 @@ function render() {
   const st = G.st, b = st.bid, pl = st.play;
   const phase = st.phase, d = b.declarer;
   // Kopfzeile
-  const n = G.list.length + (st.recorded ? 0 : 1);
-  let stt = `Spiel ${n} · gibt: ${NAMES[st.dealer]}`;
+  const n = Math.min(serLen(), SER.cur.length + (st.recorded ? 0 : 1));
+  let stt = `Serie ${SER.n}, Spiel ${n} von ${serLen()} · gibt: ${NAMES[st.dealer]}`;
   if (phase === 'play' || phase === 'done') stt += ` · ${NAMES[d]} spielt ${S.gameName(st.game)}, gereizt ${b.value}`;
   $('status').textContent = stt;
   // Mitte oben
@@ -958,11 +1053,13 @@ function panelHTML() {
     const tip = G.tipBid ? `<p class="note">Einschätzung deines Blatts: ${G.info[0].max ? 'bis etwa ' + G.info[0].max : 'eher passen'}.</p>` : '';
     if (t.mode === 'say') {
       const other = NAMES[b.listener];
-      const vals = []; let v = b.value;
-      for (let i = 0; i < 6; i++) { v = S.nextBid(v); if (!v) break; vals.push(v); }
-      return `<div class="panel"><h2>Du sagst</h2><p>${b.value ? `${other} hält ${b.value}.` : `Du reizt ${other}.`} Wie hoch gehst du?</p>
-        <div class="row">${vals.map((x, i) => `<button class="cbtn ${i ? 'small' : 'main'}" data-act="say" data-v="${x}">${x}</button>`).join('')}<button class="cbtn" data-act="pass">Passe</button></div>
-        <div class="row" style="margin-top:8px"><button class="cbtn small" data-act="tipbid">Einschätzung</button></div>${tip}</div>`;
+      const nv = S.nextBid(b.value);
+      const jumps = []; let v = nv;
+      for (let i = 0; i < 12; i++) { v = S.nextBid(v); if (!v) break; jumps.push(v); }
+      const jumpRow = G.showJump ? `<p class="note" style="margin-top:10px">Gleich höher reizen:</p><div class="row">${jumps.map(x => `<button class="cbtn small" data-act="say" data-v="${x}">${x}</button>`).join('')}</div>` : '';
+      return `<div class="panel"><h2>Du sagst</h2><p>${b.value ? `${other} hält ${b.value}.` : `Du reizt ${other}.`}</p>
+        <div class="row"><button class="cbtn main" data-act="say" data-v="${nv}">${nv}</button><button class="cbtn" data-act="pass">Passe</button></div>
+        <div class="row" style="margin-top:8px"><button class="cbtn small ${G.showJump ? 'on' : ''}" data-act="jump">Höher springen</button><button class="cbtn small" data-act="tipbid">Einschätzung</button></div>${jumpRow}${tip}</div>`;
     }
     if (t.mode === 'hear') return `<div class="panel"><h2>${NAMES[b.sayer]} sagt ${b.value}</h2><p>Hältst du mit?</p><div class="row"><button class="cbtn main" data-act="yes">Ja</button><button class="cbtn" data-act="pass">Passe</button><button class="cbtn small" data-act="tipbid">Einschätzung</button></div>${tip}</div>`;
     return `<div class="panel"><h2>Keiner hat gereizt</h2><p>Als Vorhand kannst du noch für 18 spielen.</p><div class="row"><button class="cbtn main" data-act="say" data-v="18">Ich spiele</button><button class="cbtn" data-act="pass">Einpassen</button><button class="cbtn small" data-act="tipbid">Einschätzung</button></div>${tip}</div>`;
@@ -970,8 +1067,8 @@ function panelHTML() {
   if (phase === 'skat') return `<div class="panel"><h2>Du spielst</h2><p>Gereizt bis ${b.value}. Nimmst du den Skat auf, oder spielst du aus der Hand?</p><div class="row"><button class="cbtn main" data-act="pickup">Skat aufnehmen</button><button class="cbtn" data-act="hand">Hand spielen</button></div></div>`;
   if (phase === 'discard') return `<div class="panel"><h2>Zwei Karten drücken</h2><p>Wähle unten zwei Karten für den Skat. Ihre Augen zählen für dich.</p><div class="row"><button class="cbtn main" data-act="drop" ${G.sel.length === 2 ? '' : 'disabled'}>Drücken</button><button class="cbtn small" data-act="tipdrop">Tipp</button></div>${G.dropTip ? `<p class="note">${G.dropTip}</p>` : ''}</div>`;
   if (phase === 'declare') return declareHTML();
-  if (phase === 'passed') return `<div class="panel"><h2>Eingepasst</h2><p>Keiner wollte spielen. Die Karten werden neu gegeben.</p><div class="row"><button class="cbtn main" data-act="next">Neu geben</button></div></div>`;
-  if (phase === 'done' && !G.hold) return resultHTML();
+  if (phase === 'passed') return serFull() ? serEndHTML('Eingepasst. ') : `<div class="panel"><h2>Eingepasst</h2><p>Keiner wollte spielen. Die Karten werden neu gegeben.</p><div class="row"><button class="cbtn main" data-act="next">Neu geben</button></div></div>`;
+  if (phase === 'done' && !G.hold) return G.serEnd ? serEndHTML() : resultHTML();
   if (G.lastOpen && st.play && st.play.history.length) {
     const t = st.play.history[st.play.history.length - 1];
     return `<div class="panel"><h2>Letzter Stich</h2><p>${NAMES[t.winner]} hat ihn bekommen.</p><div class="row">${t.cards.map((c, i) => `<div><div class="role" style="color:#5b5444">${NAMES[(t.leader + i) % 3]}</div>${cardHTML(c)}</div>`).join('')}</div><div class="row" style="margin-top:10px"><button class="cbtn" data-act="last">Schließen</button></div></div>`;
@@ -1019,26 +1116,61 @@ function resultHTML() {
   return `<div class="panel"><h2>${who} ${r.won ? 'gewonnen' : 'verloren'}</h2><p>${r.game}, ${pts}.</p>
     <div class="calc">${calc}</div>
     <div class="row" style="justify-content:space-between"><span class="big ${sc > 0 ? 'plus' : 'minus'}">${sc > 0 ? '+' : '−'}${Math.abs(sc)}</span><span class="row"><span class="note">Skat:</span>${st.skat.map(c => `<span style="--cw:40px;display:inline-block">${cardHTML(c)}</span>`).join('')}</span></div>
-    <div class="row" style="margin-top:10px"><button class="cbtn main" data-act="next">Nächstes Spiel</button></div></div>`;
+    ${serFull() ? `<p class="note">Das war das letzte Spiel der Serie.</p><div class="row" style="margin-top:10px"><button class="cbtn main" data-act="serend">Abrechnung der Serie</button></div>` : `<div class="row" style="margin-top:10px"><button class="cbtn main" data-act="next">Nächstes Spiel</button></div>`}</div>`;
+}
+function serEndHTML(pre) {
+  const t = tally(SER.cur);
+  const order = [0, 1, 2].sort((a, b) => t.total[b] - t.total[a]);
+  return `<div class="panel"><h2>Serie ${SER.n} beendet</h2><p>${pre || ''}${serLen()} Spiele, gewertet nach Seeger-Fabian.</p>
+    <ol class="rank">${order.map((q, i) => `<li><span>${i + 1}. ${NAMES[q]}</span><b>${t.total[q]}</b></li>`).join('')}</ol>
+    <div class="row"><button class="cbtn main" data-act="newser">Neue Serie beginnen</button></div></div>`;
 }
 
-// ---------- Liste ----------
-function renderList() {
-  const L = G.list, sf = opt.score === 'sf';
-  if (!L.length) { $('list').innerHTML = `<div class="empty">Noch kein Spiel notiert.</div>`; return; }
-  const tot = [0, 0, 0];
-  const rows = L.map((e, i) => {
-    if (e.passed) return `<tr><td>${i + 1}</td><td>eingepasst</td><td></td><td></td><td></td></tr>`;
-    const cells = ['', '', ''];
-    let s = e.won ? e.v : -2 * e.v;
-    if (sf) s += e.won ? 50 : -50;
-    tot[e.d] += s; cells[e.d] = tot[e.d];
-    if (sf && !e.won) for (let q = 0; q < 3; q++) if (q !== e.d) { tot[q] += 40; cells[q] = tot[q]; }
-    const sp = `${e.game}${e.over ? ', überreizt' : ''} ${e.won ? '+' : '−'}${Math.abs(s)}`;
-    return `<tr><td>${i + 1}</td><td>${sp}</td>${cells.map((c, q) => `<td class="${q === e.d && !e.won ? 'neg' : ''}">${c}</td>`).join('')}</tr>`;
-  }).reverse();
-  $('list').innerHTML = `<table class="list"><thead><tr><th>Nr</th><th>Spiel</th><th>Du</th><th>Ilse</th><th>Kurt</th></tr></thead><tbody>${rows.join('')}</tbody><tfoot><tr><td></td><td style="font:700 14px 'Alegreya Sans'">Summe</td>${tot.map(t => `<td>${t}</td>`).join('')}</tr></tfoot></table>`;
+// ---------- Liste (Preisskat) ----------
+function tally(L) {
+  const list = [0, 0, 0], won = [0, 0, 0], lost = [0, 0, 0], opp = [0, 0, 0];
+  for (const e of L) {
+    if (e.passed) continue;
+    list[e.d] += e.won ? e.v : -2 * e.v;
+    if (e.won) won[e.d]++; else { lost[e.d]++; for (let q = 0; q < 3; q++) if (q !== e.d) opp[q]++; }
+  }
+  const total = [0, 1, 2].map(q => list[q] + 50 * won[q] - 50 * lost[q] + 40 * opp[q]);
+  return { list, won, lost, opp, total };
 }
+function startSeries() {
+  if (SER.cur.length) SER.done.push({ n: SER.n, len: serLen(), entries: SER.cur });
+  SER = { n: SER.n + (SER.cur.length ? 1 : 0), cur: [], done: SER.done };
+  VIEW = -1; saveSer();
+}
+const short = g => g.replace('Kreuz', 'Kr').replace('Pik', 'Pi').replace('Herz', 'He').replace('Karo', 'Ka').replace(' Hand', ' H').replace(', Schneider angesagt', ' Schn.').replace(', Schwarz angesagt', ' Schw.').replace(' ouvert', ' ouv.');
+function renderList() {
+  const arch = VIEW >= 0 ? SER.done[VIEW] : null;
+  const L = arch ? arch.entries : SER.cur, len = arch ? arch.len : serLen();
+  $('sinfo').textContent = arch ? `Serie ${arch.n}, abgeschlossen` : `Serie ${SER.n} · ${SER.cur.length} von ${len}`;
+  const run = [0, 0, 0];
+  const rows = [];
+  for (let i = 0; i < Math.max(len, L.length); i++) {
+    const e = L[i];
+    if (!e) { rows.push(`<tr class="${!arch && i === L.length ? 'cur' : ''}"><td class="dim">${i + 1}</td><td></td><td></td><td></td><td></td></tr>`); continue; }
+    if (e.passed) { rows.push(`<tr><td>${i + 1}</td><td>eingepasst</td><td></td><td></td><td></td></tr>`); continue; }
+    const s = e.won ? e.v : -2 * e.v;
+    run[e.d] += s;
+    const cells = ['', '', ''];
+    cells[e.d] = run[e.d];
+    rows.push(`<tr><td>${i + 1}</td><td>${short(e.game)}${e.over ? ' überr.' : ''} ${s > 0 ? '+' : '−'}${Math.abs(s)}</td>${cells.map((c, q) => `<td class="${q === e.d && !e.won ? 'neg' : ''}">${c}</td>`).join('')}</tr>`);
+  }
+  $('list').innerHTML = `<table class="list"><thead><tr><th>Nr</th><th>Spiel</th><th>Du</th><th>Ilse</th><th>Kurt</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  const t = tally(L);
+  const line = (lab, arr, f, cls) => `<tr class="${cls || ''}"><td>${lab}</td>${arr.map(x => `<td>${f(x)}</td>`).join('')}</tr>`;
+  $('sum').innerHTML = `<table class="sum">${line('Liste', t.list, x => x)}${line('Gewonnen × 50', t.won, x => x ? `${x} · +${50 * x}` : '')}${line('Verloren × 50', t.lost, x => x ? `${x} · −${50 * x}` : '')}${line('Gegnerverluste × 40', t.opp, x => x ? `${x} · +${40 * x}` : '')}${line('Gesamt', t.total, x => x, 'tot')}</table>`;
+  const sv = $('sview');
+  const opts = [`<option value="-1">laufende Serie ${SER.n}</option>`].concat(SER.done.map((d, i) => `<option value="${i}">Serie ${d.n}: ${tally(d.entries).total.map(x => x).join(' / ')}</option>`).reverse());
+  sv.innerHTML = opts.join('');
+  sv.value = String(VIEW);
+  sv.hidden = !SER.done.length;
+  if (!arch) { const cur = $('list').querySelector('tr.cur'); if (cur) cur.scrollIntoView({ block: 'nearest' }); }
+}
+$('sview').addEventListener('change', e => { VIEW = +e.target.value; renderList(); });
 
 // ---------- Eingaben ----------
 document.addEventListener('click', e => {
@@ -1056,11 +1188,12 @@ document.addEventListener('click', e => {
   const btn = e.target.closest('[data-act]');
   if (!btn) return;
   const a = btn.dataset.act;
-  if (a === 'say') { G.tipBid = false; doBid('say', +btn.dataset.v); }
+  if (a === 'say') { G.tipBid = false; G.showJump = false; doBid('say', +btn.dataset.v); }
+  else if (a === 'jump') { G.showJump = !G.showJump; render(); }
   else if (a === 'yes') { G.tipBid = false; doBid('yes'); }
-  else if (a === 'pass') { G.tipBid = false; doBid('pass'); }
+  else if (a === 'pass') { G.tipBid = false; G.showJump = false; doBid('pass'); }
   else if (a === 'tipbid') { G.tipBid = true; render(); }
-  else if (a === 'pickup') { st.hands[0] = st.hands[0].concat(st.skat); st.skat = []; st.phase = 'discard'; G.sel = []; G.dropTip = ''; render(); }
+  else if (a === 'pickup') { Snd.clip('skat', 0); st.hands[0] = st.hands[0].concat(st.skat); st.skat = []; st.phase = 'discard'; G.sel = []; G.dropTip = ''; render(); }
   else if (a === 'hand') { st.phase = 'declare'; G.decl = { hand: true, k: suggestKind(st.hands[0], true), sch: false, sw: false, ouv: false }; render(); }
   else if (a === 'tipdrop') {
     const pl = S.planAfterPickup(st.hands[0], st.bid.value, st.bid.vh === 0 ? 0 : 1);
@@ -1096,6 +1229,8 @@ document.addEventListener('click', e => {
   else if (a === 'tip') { G.hint = S.chooseCard(st.play, { ms: Math.max(400, +opt.ms) }); render(); }
   else if (a === 'last') { G.lastOpen = !G.lastOpen; render(); }
   else if (a === 'next') { G.lastOpen = false; newGame(); }
+  else if (a === 'serend') { G.serEnd = true; render(); }
+  else if (a === 'newser') { startSeries(); G.serEnd = false; G.lastOpen = false; newGame(); }
 });
 function suggestKind(cards, hand) {
   let best = null;
@@ -1108,15 +1243,21 @@ function suggestKind(cards, hand) {
 }
 $('newlist').addEventListener('click', e => {
   const b = e.currentTarget;
-  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Wirklich löschen?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Neue Liste'; }, 3000); return; }
-  G.list = []; G.nr = 0; store.set('list', []); b.dataset.sure = ''; b.textContent = 'Neue Liste'; renderList();
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Serie wirklich abschließen?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Neue Serie'; }, 3000); return; }
+  b.dataset.sure = ''; b.textContent = 'Neue Serie';
+  startSeries(); renderList(); render();
 });
 const bindOpt = (id, key, isBool) => {
   const el = $(id);
   if (isBool) el.checked = !!opt[key]; else el.value = opt[key];
   el.addEventListener('change', () => { opt[key] = isBool ? el.checked : el.value; store.set('opt', opt); if (G.st) render(); });
 };
-bindOpt('o-deck', 'deck'); bindOpt('o-speed', 'speed'); bindOpt('o-ms', 'ms'); bindOpt('o-pts', 'pts', true); bindOpt('o-open', 'open', true); bindOpt('o-score', 'score');
+bindOpt('o-deck', 'deck'); bindOpt('o-speed', 'speed'); bindOpt('o-ms', 'ms'); bindOpt('o-pts', 'pts', true); bindOpt('o-open', 'open', true); bindOpt('o-len', 'len');
+const sndBtn = $('snd');
+const showSnd = () => { sndBtn.textContent = opt.sound ? 'Ton an' : 'Ton aus'; sndBtn.setAttribute('aria-pressed', opt.sound ? 'true' : 'false'); };
+sndBtn.addEventListener('click', () => { opt.sound = !opt.sound; store.set('opt', opt); showSnd(); if (opt.sound) Snd.card(0); });
+showSnd();
+document.addEventListener('pointerdown', () => Snd.unlock(), { capture: true });
 const ro = new ResizeObserver(() => fitHand());
 ro.observe($('me'));
 
