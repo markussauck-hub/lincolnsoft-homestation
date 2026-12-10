@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skat am Kneipentisch</title>
+<meta name="claude:search" content="Skat gegen zwei Computerspieler im Browser: reizen, Skat aufnehmen und drücken, Spiel ansagen und Stiche spielen, mit Skatliste nach einfacher oder Seeger-Fabian-Wertung. Grüner Filztisch mit Turnierbild-Karten und ein handgeschriebener Skatblock daneben. Kartenspiel, deutsches Skatspiel, Skat online gegen KI.">
+<style>
+/* VOICE occasion: ein gemütlicher Skatabend, ruhig und genau
+   IDEA der Kneipentisch: grüner Filz, Turnierbild-Karten, daneben der Skatblock aus Papier
+   PICTURE der Tisch selbst, mit Gegnern, Stich in der Mitte und dem eigenen Blatt als Fächer
+   COLOUR Filzgrün, dunkles Holz, Kartenweiß; Turnierfarben Kreuz schwarz, Pik grün, Herz rot, Karo gelb
+   TYPE Alegreya für Karten und Titel, Alegreya Sans für Bedienung, Kalam für die Liste
+   LAYOUT Laptop: Tisch links, Block rechts; Telefon: Tisch auf eine Bildschirmhöhe, Block darunter */
+:root{color-scheme:dark;--wood:#2b1a10;--wood2:#3d2617;--felt:#1d5c3c;--felt2:#174a30;--card:#fffdf6;--ink:#f3efe4;--paper:#f6f2e6;--pink:#1f2b45;--gold:#e9c46a;--cw:clamp(62px,5.6vw,92px)}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--wood);color:var(--ink);font:16px/1.45 "Alegreya Sans","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px max(16px,2vw);background:linear-gradient(#24150c,#2b1a10)}
+.top h1{margin:0;font:800 26px/1.05 Alegreya,Georgia,"Palatino Linotype",serif;letter-spacing:-.02em;color:var(--gold)}
+.status{flex:1;color:#d9cdb5;font-size:15px}
+.tbtn{background:#4a3020;border:1px solid #6b4a31;border-radius:10px;min-height:40px;padding:6px 12px;cursor:pointer}
+.tbtn:hover{background:#5a3b27}.tbtn:focus-visible,.cbtn:focus-visible,.card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+details.opts{position:relative}
+details.opts summary{list-style:none}
+details.opts summary::-webkit-details-marker{display:none}
+.optbox{position:absolute;right:0;top:46px;z-index:30;width:min(300px,86vw);background:var(--paper);color:#1d1b16;border-radius:12px;padding:12px 14px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.optbox label{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0}
+.optbox select{font-size:16px;padding:4px;color:#1d1b16;background:#fff;border:1px solid #b9ad92;border-radius:8px}
+.optbox input[type=checkbox]{width:20px;height:20px}
+.room{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px;padding:0 max(14px,1.5vw) 14px;height:calc(100% - 58px)}
+.table{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:auto minmax(200px,1fr) auto;border-radius:28px;padding:14px;background:radial-gradient(ellipse at 50% 40%,#23704a 0,var(--felt) 45%,var(--felt2) 100%);box-shadow:inset 0 0 0 10px var(--wood2),inset 0 0 0 12px #5b3a22,inset 0 0 60px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.5);overflow:hidden}
+.seat{display:flex;flex-direction:column;gap:6px;padding:6px}
+.seat.r{align-items:flex-end;text-align:right}
+.who{display:flex;align-items:center;gap:8px}
+.seat.r .who{flex-direction:row-reverse}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:800 18px Alegreya,Georgia,"Palatino Linotype",serif;color:#1b1b1b;flex:none;box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.nm{font-weight:700;line-height:1.1}.role{font-size:13px;color:#cfe3d4}
+.decl .nm::after{content:" · spielt";color:var(--gold)}
+.bub{align-self:flex-start;background:var(--card);color:#1d1b16;border-radius:12px;padding:3px 10px;font-weight:700;font-size:15px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.seat.r .bub{align-self:flex-end}
+.backs{display:flex;padding-top:2px}
+.backs .card{--cw:calc(var(--sw) * 1px)}
+.mini{display:flex;flex-wrap:wrap;gap:3px}
+.mini .card{--cw:38px}
+.badge{grid-column:2;grid-row:1;justify-self:center;align-self:start;text-align:center;background:rgba(0,0,0,.22);border-radius:12px;padding:6px 14px;font-size:15px;max-width:100%}
+.badge b{font:700 19px Alegreya,Georgia,"Palatino Linotype",serif;color:var(--gold);display:block;line-height:1.15}
+.center{grid-column:1/-1;grid-row:2;position:relative}
+.slot{position:absolute;left:50%;top:50%}
+.t0{transform:translate(-50%,-22%) rotate(2deg)}
+.t1{transform:translate(-128%,-70%) rotate(-11deg)}
+.t2{transform:translate(28%,-70%) rotate(9deg)}
+.f0{animation:f0 .28s ease-out}.f1{animation:f1 .28s ease-out}.f2{animation:f2 .28s ease-out}
+@keyframes f0{from{translate:0 40vh}}@keyframes f1{from{translate:-35vw -5vh}}@keyframes f2{from{translate:35vw -5vh}}
+.won .card{box-shadow:0 0 0 3px var(--gold),0 6px 14px rgba(0,0,0,.4)}
+.skatpile{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:6px}
+.panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;width:min(440px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:var(--card);color:#1d1b16;border-radius:16px;padding:14px 16px 16px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.panel h2{margin:0 0 4px;font:800 26px/1.1 Alegreya,Georgia,"Palatino Linotype",serif;letter-spacing:-.01em}
+.panel p{margin:4px 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cbtn{min-height:44px;min-width:44px;padding:6px 14px;border-radius:12px;border:1.5px solid #b9ad92;background:#fff;color:#1d1b16;font-weight:700;cursor:pointer}
+.cbtn:hover{background:#f4ecd8}.cbtn.main{background:var(--felt);color:#fff;border-color:var(--felt)}.cbtn.main:hover{background:#23704a}
+.cbtn.on{background:#1d1b16;color:#fff;border-color:#1d1b16}
+.cbtn:disabled{opacity:.4;cursor:not-allowed}
+.cbtn.small{min-height:40px;padding:4px 10px;font-weight:500}
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.games .cbtn{display:flex;flex-direction:column;align-items:center;line-height:1.1;padding:6px}
+.games .cbtn small{font-weight:400;font-size:13px}
+.sym{font-size:22px}
+.note{font-size:14px;color:#5b5444;margin:6px 0}
+.warn{color:#a3261b;font-weight:700}
+.calc{font-size:15px;background:#f3ecdb;border-radius:10px;padding:8px 10px;margin:8px 0}
+.big{font:800 34px/1 Alegreya,Georgia,"Palatino Linotype",serif}
+.plus{color:#1d6b3f}.minus{color:#a3261b}
+.me{grid-column:1/-1;grid-row:3;display:flex;flex-direction:column;align-items:center;gap:6px}
+.mebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+.hand{display:flex;justify-content:center;width:100%;padding-top:16px;min-height:calc(var(--cw)*1.45 + 18px)}
+.hand .card{transition:transform .15s}
+.hand .card.ok{cursor:pointer}
+.hand .card.ok:hover,.hand .card.sel{transform:translateY(-16%)}
+.hand .card.off{filter:brightness(.62) saturate(.7)}
+.hand .card.hint{box-shadow:0 0 0 4px var(--gold),0 6px 14px rgba(0,0,0,.4);transform:translateY(-12%)}
+.card{--sc:#1a1a1a;position:relative;flex:none;width:var(--cw);height:calc(var(--cw)*1.45);border-radius:calc(var(--cw)*.09);background:var(--card);border:1px solid #cdbf9f;box-shadow:0 1px 0 rgba(0,0,0,.25),0 4px 10px rgba(0,0,0,.28);color:var(--sc);font-family:Alegreya,Georgia,"Palatino Linotype",serif;padding:0}
+.s3{--sc:#151515}.s2{--sc:#1c7a3c}.s1{--sc:#c41e2e}.s0{--sc:#df8a00}
+.two .s2{--sc:#151515}.two .s0{--sc:#c41e2e}
+.ix{position:absolute;left:7%;top:4%;display:flex;flex-direction:column;align-items:center;font-weight:800;font-size:calc(var(--cw)*.25);line-height:.92}
+.ix i{font-style:normal;font-size:.9em}
+.ix.br{left:auto;top:auto;right:7%;bottom:4%;transform:rotate(180deg)}
+.mid{position:absolute;inset:20% 19%;display:grid;place-items:center;font-size:calc(var(--cw)*.5);line-height:1}
+.face{border:1.5px solid var(--sc);border-radius:calc(var(--cw)*.06);background:color-mix(in srgb,var(--sc) 11%,var(--card));font-weight:800;font-size:calc(var(--cw)*.42);grid-template-rows:1fr auto;padding:8% 0}
+.face small{font-size:.55em}
+.face.jack{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--sc) 20%,var(--card)) 0 4px,color-mix(in srgb,var(--sc) 9%,var(--card)) 4px 8px)}
+.back{background:repeating-linear-gradient(45deg,#7c1e26 0 4px,#93303a 4px 8px);border:3px solid var(--card)}
+.block{background:var(--paper);color:var(--pink);border-radius:6px;padding:14px 14px 12px;box-shadow:0 10px 26px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden;transform:rotate(.6deg)}
+.block h2{margin:0;font:800 24px/1.1 Alegreya,Georgia,"Palatino Linotype",serif;color:#1d1b16;letter-spacing:-.01em}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.bhead select{font-size:15px;color:#1d1b16;background:#fff;border:1px solid #b9ad92;border-radius:8px;padding:3px}
+.listwrap{flex:1;overflow:auto;margin-top:8px;border-top:2px solid #c43d3d}
+.list{width:100%;border-collapse:collapse;font:400 18px/1 Kalam,"Segoe Print","Bradley Hand",cursive;font-variant-numeric:tabular-nums}
+.list th{font:700 14px "Alegreya Sans",sans-serif;color:#1d1b16;text-align:right;padding:6px 4px;position:sticky;top:0;background:var(--paper);border-bottom:1px solid #9fb3d1}
+.list th:nth-child(2),.list td:nth-child(2){text-align:left}
+.list td{text-align:right;padding:4px;height:30px;border-bottom:1px solid #c9d6ea;white-space:nowrap}
+.list td:nth-child(2){font:400 14px "Alegreya Sans",sans-serif;color:#46506a;white-space:normal}
+.list td.neg{color:#b02a2a}
+.list tfoot td{font-weight:700;border-top:2px solid #1d1b16;border-bottom:0;color:#1d1b16;font-size:20px}
+.empty{font:400 17px Kalam,"Segoe Print","Bradley Hand",cursive;color:#68728a;padding:12px 2px}
+.rules{margin-top:10px;color:#2d2a22;font-size:14px}
+.rules summary{cursor:pointer;font-weight:700;min-height:32px}
+.rules p{margin:6px 0}
+@media(max-width:900px){.room{grid-template-columns:minmax(0,1fr);height:auto}.table{min-height:min(760px,calc(100svh - 70px))}.block{transform:none;max-height:none}.listwrap{max-height:420px}}
+@media(max-width:600px){:root{--cw:52px}.table{padding:10px;border-radius:18px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(230px,1fr) auto}.seat.l{grid-column:1;grid-row:1}.seat.r{grid-column:2;grid-row:1}.badge{grid-column:1/-1;grid-row:2}.center{grid-row:3}.me{grid-row:4}.av{width:32px;height:32px;font-size:15px}.top h1{font-size:22px}.status{order:3;flex-basis:100%}.games .cbtn{min-height:44px;padding:4px}.sym{font-size:18px}.panel{padding:12px}.panel h2{font-size:23px}}
+@media(prefers-reduced-motion:reduce){.f0,.f1,.f2{animation:none}.hand .card{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Skat</h1>
+  <div class="status" id="status">Drei am Tisch: du, Ilse und Kurt.</div>
+  <details class="opts" id="opts"><summary class="tbtn">Einstellungen</summary>
+    <div class="optbox">
+      <label>Kartenbild <select id="o-deck"><option value="four">Turnierbild, vierfarbig</option><option value="two">Französisch, zweifarbig</option></select></label>
+      <label>Tempo <select id="o-speed"><option value="1.6">gemächlich</option><option value="1">normal</option><option value="0.5">zügig</option></select></label>
+      <label>Spielstärke <select id="o-ms"><option value="250">gut</option><option value="900">stark (denkt länger)</option></select></label>
+      <label>Augen während des Spiels zeigen <input type="checkbox" id="o-pts"></label>
+      <label>Gegnerkarten offen (zum Lernen) <input type="checkbox" id="o-open"></label>
+    </div>
+  </details>
+</header>
+<main class="room">
+  <section class="table" id="table" aria-label="Spieltisch">
+    <div class="seat l" id="seat1"></div>
+    <div class="badge" id="badge"></div>
+    <div class="seat r" id="seat2"></div>
+    <div class="center" id="center"></div>
+    <div class="me" id="me"></div>
+    <div id="panelbox"></div>
+  </section>
+  <aside class="block" aria-label="Skatliste">
+    <div class="bhead"><h2>Skatliste</h2>
+      <select id="o-score" aria-label="Wertung"><option value="std">einfache Wertung</option><option value="sf">Seeger-Fabian</option></select></div>
+    <div class="listwrap" id="list"></div>
+    <div class="row" style="margin-top:8px"><button class="cbtn small" id="newlist">Neue Liste</button></div>
+    <details class="rules"><summary>Kurz erklärt</summary>
+      <p><b>Grundwerte:</b> Karo 9, Herz 10, Pik 11, Kreuz 12, Grand 24. Null 23, Null Hand 35, Null ouvert 46, Null ouvert Hand 59.</p>
+      <p><b>Spielwert</b> = Grundwert × (Spitzen + 1 für das Spiel, je +1 für Hand, Schneider, Schneider angesagt, Schwarz, Schwarz angesagt, Ouvert).</p>
+      <p><b>Gewonnen</b> mit 61 Augen. Wer weniger erreicht als gereizt, ist überreizt. Verloren zählt doppelt.</p>
+      <p><b>Reizen:</b> Mittelhand sagt, Vorhand hört. Danach sagt Hinterhand dem Übriggebliebenen. Vorhand spielt zum ersten Stich aus.</p>
+      <p><b>Seeger-Fabian:</b> gewonnen +50 zusätzlich, verloren −50, und bei einem verlorenen Spiel bekommen beide Gegner je 40.</p>
+    </details>
+  </aside>
+</main>
+<script>// Skat: Regeln, Abrechnung und Computerspieler. Läuft im Browser und in Node.
+(function (root) {
+'use strict';
+const SUIT_NAMES = ['Karo', 'Herz', 'Pik', 'Kreuz'];
+const SUIT_SYM = ['♦', '♥', '♠', '♣'];
+const RANK_NAMES = ['7', '8', '9', '10', 'B', 'D', 'K', 'A'];
+const PTS = [0, 0, 0, 10, 2, 3, 4, 11];
+const NORM = [0, 1, 2, 5, 9, 3, 4, 6]; // 7 8 9 D K 10 A (Bube gesondert)
+const J = 4;
+const JACKS = [28, 20, 12, 4]; // Kreuz, Pik, Herz, Karo
+const BASE = [9, 10, 11, 12];
+const BIDS = (() => {
+  const s = new Set([23, 35, 46, 59]);
+  for (const b of [9, 10, 11, 12, 24]) for (let l = 2; l <= 18; l++) s.add(b * l);
+  return [...s].filter(v => v >= 18 && v <= 264).sort((a, b) => a - b);
+})();
+const pts = c => PTS[c & 7];
+const sumPts = cs => cs.reduce((a, c) => a + PTS[c & 7], 0);
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+function makeGame(kind, trump, f) {
+  f = f || {};
+  const g = { kind, trump: kind === 'suit' ? trump : -1, hand: !!f.hand, schneider: !!f.schneider,
+    schwarz: !!f.schwarz, ouvert: !!f.ouvert, E: [], P: [], T: [], G: [[], [], [], [], []] };
+  for (let c = 0; c < 32; c++) {
+    const s = c >> 3, r = c & 7;
+    let t = false;
+    if (kind !== 'null') t = r === J || (kind === 'suit' && s === trump);
+    g.T[c] = t;
+    g.E[c] = t ? 4 : s;
+    g.P[c] = kind === 'null' ? r : (r === J ? 20 + s : NORM[r] + (t ? 10 : 0));
+    g.G[g.E[c]].push(c);
+  }
+  for (const grp of g.G) grp.sort((a, b) => g.P[b] - g.P[a]);
+  return g;
+}
+function gameName(g) {
+  let n = g.kind === 'null' ? 'Null' : g.kind === 'grand' ? 'Grand' : SUIT_NAMES[g.trump];
+  if (g.hand) n += ' Hand';
+  if (g.kind !== 'null') {
+    if (g.ouvert) n += ' ouvert';
+    else if (g.schwarz) n += ', Schwarz angesagt';
+    else if (g.schneider) n += ', Schneider angesagt';
+  } else if (g.ouvert) n += ' ouvert';
+  return n;
+}
+function beats(a, b, g) {
+  const ta = g.T[a], tb = g.T[b];
+  if (ta !== tb) return ta;
+  if (g.E[a] !== g.E[b]) return false;
+  return g.P[a] > g.P[b];
+}
+function trickWinner(cards, g) {
+  let w = 0;
+  for (let i = 1; i < cards.length; i++) if (beats(cards[i], cards[w], g)) w = i;
+  return w;
+}
+function legal(hand, trick, g) {
+  if (!trick.length) return hand.slice();
+  const e = g.E[trick[0]];
+  const f = hand.filter(c => g.E[c] === e);
+  return f.length ? f : hand.slice();
+}
+function sameTeam(a, b, d) { return a === b || (a !== d && b !== d); }
+
+// ---------- Wert und Abrechnung ----------
+function trumpOrder(g) {
+  if (g.kind === 'grand') return JACKS.slice();
+  const b = g.trump * 8;
+  return JACKS.concat([7, 3, 6, 5, 2, 1, 0].map(r => b + r));
+}
+function matadors(cards, g) {
+  if (g.kind === 'null') return { with: true, n: 0 };
+  const o = trumpOrder(g), has = new Set(cards), w = has.has(o[0]);
+  let n = 0;
+  for (const c of o) { if (has.has(c) === w) n++; else break; }
+  return { with: w, n };
+}
+function baseValue(g) { return g.kind === 'grand' ? 24 : BASE[g.trump]; }
+function nullValue(g) { return g.hand ? (g.ouvert ? 59 : 35) : (g.ouvert ? 46 : 23); }
+function levels(g, mat, res) {
+  res = res || {};
+  const annSch = g.schneider || g.schwarz || g.ouvert, annSw = g.schwarz || g.ouvert;
+  const parts = [[(mat.with ? 'Mit ' : 'Ohne ') + mat.n, mat.n], ['Spiel', 1]];
+  if (g.hand) parts.push(['Hand', 1]);
+  if (res.schneider || annSch) parts.push(['Schneider', 1]);
+  if (annSch) parts.push(['Schneider angesagt', 1]);
+  if (res.schwarz || annSw) parts.push(['Schwarz', 1]);
+  if (annSw) parts.push(['Schwarz angesagt', 1]);
+  if (g.ouvert) parts.push(['Ouvert', 1]);
+  return parts;
+}
+function gameValue(g, mat, res) {
+  if (g.kind === 'null') return nullValue(g);
+  return baseValue(g) * levels(g, mat, res).reduce((a, p) => a + p[1], 0);
+}
+// Ergebnis eines gespielten Spiels
+function settle(st) {
+  const pl = st.play, g = pl.g, d = pl.decl;
+  const dPts = pl.points[d] + pl.skatPts;
+  const dTr = pl.tricks[d];
+  const out = { decl: d, game: gameName(g), bid: st.bid.value, declPts: dPts, declTricks: dTr, kind: g.kind };
+  if (g.kind === 'null') {
+    out.won = dTr === 0;
+    out.value = nullValue(g);
+    out.parts = [['Grundwert ' + gameName(g), out.value]];
+  } else {
+    const res = { schneider: dPts >= 90 || dPts <= 30, schwarz: dTr === 10 || dTr === 0 };
+    let won = dPts >= 61;
+    if (g.schneider || g.schwarz || g.ouvert) won = won && dPts >= 90;
+    if (g.schwarz || g.ouvert) won = won && dTr === 10;
+    const parts = levels(g, st.mat, res);
+    let value = baseValue(g) * parts.reduce((a, p) => a + p[1], 0);
+    out.parts = parts;
+    out.base = baseValue(g);
+    if (value < st.bid.value) {
+      out.overbid = true; won = false;
+      value = Math.ceil(st.bid.value / out.base) * out.base;
+    }
+    out.won = won; out.value = value;
+    out.schneider = res.schneider; out.schwarz = res.schwarz;
+  }
+  out.score = out.won ? out.value : -2 * out.value;
+  return out;
+}
+
+// ---------- Reizen ----------
+function initBid(dealer) {
+  const vh = (dealer + 1) % 3, mh = (dealer + 2) % 3, hh = dealer;
+  return { vh, mh, hh, stage: 1, sayer: mh, listener: vh, value: 0, mode: 'say', log: [], done: false, declarer: -1 };
+}
+function bidTurn(b) {
+  if (b.done) return null;
+  if (b.mode === 'open') return { p: b.vh, mode: 'open' };
+  return b.mode === 'say' ? { p: b.sayer, mode: 'say' } : { p: b.listener, mode: 'hear' };
+}
+function nextBid(v) { return BIDS.find(x => x > v); }
+function bidAct(b, action, val) {
+  const t = bidTurn(b);
+  b.log.push({ p: t.p, action, val: action === 'say' ? val : b.value });
+  if (b.mode === 'say') {
+    if (action === 'say') { b.value = val; b.mode = 'hear'; return; }
+    if (b.stage === 1) { b.stage = 2; b.sayer = b.hh; b.listener = b.vh; b.mode = 'say'; return; }
+    if (b.value > 0) { b.done = true; b.declarer = b.listener; return; }
+    b.mode = 'open'; return;
+  }
+  if (b.mode === 'hear') {
+    if (action === 'yes') { b.mode = 'say'; return; }
+    if (b.stage === 1) { b.stage = 2; b.listener = b.sayer; b.sayer = b.hh; b.mode = 'say'; return; }
+    b.done = true; b.declarer = b.sayer; return;
+  }
+  if (action === 'say') { b.value = 18; b.done = true; b.declarer = b.vh; }
+  else { b.done = true; b.declarer = -1; }
+}
+
+// ---------- Geben und Spielablauf ----------
+function shuffle(a, rnd) {
+  rnd = rnd || Math.random;
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+function sortHand(hand, g) {
+  const gg = g || makeGame('grand');
+  const key = c => {
+    if (gg.T[c]) return 1000 + gg.P[c];
+    // Farben abwechselnd: Kreuz, Herz, Pik, Karo
+    const order = [0, 2, 1, 3];
+    return order[c >> 3] * 100 + gg.P[c];
+  };
+  return hand.slice().sort((a, b) => key(b) - key(a));
+}
+function deal(dealer, rnd) {
+  const d = shuffle([...Array(32).keys()], rnd);
+  return { dealer, hands: [d.slice(0, 10), d.slice(10, 20), d.slice(20, 30)], skat: d.slice(30), phase: 'bid',
+    bid: initBid(dealer), orig: [d.slice(0, 10), d.slice(10, 20), d.slice(20, 30)], origSkat: d.slice(30) };
+}
+// Spiel beginnt: Blatt des Alleinspielers ist fertig (gedrückt oder Hand)
+function startPlay(st, g) {
+  const d = st.bid.declarer;
+  st.game = g;
+  st.mat = matadors(st.hands[d].concat(st.skat), g);
+  st.play = { g, decl: d, hands: st.hands.map(h => h.slice()), trick: [], leader: st.bid.vh, turn: st.bid.vh,
+    points: [0, 0, 0], tricks: [0, 0, 0], mask: 0, voids: [0, 0, 0], skatPts: sumPts(st.skat),
+    handGame: g.hand, skat: st.skat.slice(), history: [] };
+  st.phase = 'play';
+}
+function simPlay(s, c) {
+  const p = s.turn, h = s.hands[p], i = h.indexOf(c);
+  h.splice(i, 1);
+  const pv = s.voids[p];
+  if (s.trick.length && s.g.E[c] !== s.g.E[s.trick[0]]) s.voids[p] |= 1 << s.g.E[s.trick[0]];
+  s.trick.push(c);
+  s.mask |= 1 << c;
+  if (s.trick.length < 3) { s.turn = (p + 1) % 3; return { i, c, p, pv }; }
+  const wi = trickWinner(s.trick, s.g), w = (s.leader + wi) % 3, tp = sumPts(s.trick);
+  const u = { i, c, p, pv, trick: s.trick, leader: s.leader, w, tp };
+  s.points[w] += tp; s.tricks[w]++;
+  s.trick = []; s.leader = w; s.turn = w;
+  return u;
+}
+function simUndo(s, u) {
+  if (u.trick) { s.points[u.w] -= u.tp; s.tricks[u.w]--; s.trick = u.trick; s.leader = u.leader; }
+  s.trick.pop();
+  s.hands[u.p].splice(u.i, 0, u.c);
+  s.voids[u.p] = u.pv;
+  s.turn = u.p;
+  s.mask &= ~(1 << u.c);
+}
+function isOver(s) {
+  if (s.trick.length) return false;
+  if (s.g.kind === 'null' && s.tricks[s.decl] > 0) return true;
+  return s.hands[0].length + s.hands[1].length + s.hands[2].length === 0;
+}
+// echter Zug im Spiel: mit Stichverlauf
+function playCard(st, c) {
+  const s = st.play, p = s.turn, lead = s.leader, trickBefore = s.trick.slice();
+  simPlay(s, c);
+  if (!s.trick.length) {
+    const cards = trickBefore.concat([c]);
+    s.history.push({ leader: lead, cards, winner: s.leader });
+  }
+  if (isOver(s)) { st.phase = 'done'; st.result = settle(st); }
+  return p;
+}
+
+// ---------- Computerspieler: Spielzug ----------
+function isBoss(c, g, known) {
+  for (const x of g.G[g.E[c]]) { if (x === c) return true; if (!(known & (1 << x))) return false; }
+  return true;
+}
+function minBy(L, f) { let b = L[0], bv = f(b); for (const c of L) { const v = f(c); if (v < bv) { bv = v; b = c; } } return b; }
+function maxBy(L, f) { let b = L[0], bv = f(b); for (const c of L) { const v = f(c); if (v > bv) { bv = v; b = c; } } return b; }
+function cheap(L, g) { return minBy(L, c => (g.T[c] ? 30 + g.P[c] : g.P[c] * 0.3) + PTS[c & 7] * 2); }
+function fatten(L, g) { return maxBy(L, c => PTS[c & 7] - (g.T[c] ? ((c & 7) === J ? 30 : 6) : 0) - g.P[c] * 0.01); }
+function cheapWin(L, g) { return minBy(L, c => (g.T[c] ? 100 : 0) + g.P[c] + PTS[c & 7] * 0.01); }
+
+function quickPlay(s, p) {
+  const g = s.g, hand = s.hands[p], tr = s.trick;
+  const L = legal(hand, tr, g);
+  if (L.length === 1) return L[0];
+  const d = s.decl, isD = p === d;
+  let known = s.mask;
+  for (const c of hand) known |= 1 << c;
+  if (g.kind === 'null') return nullPlay(s, p, L, isD);
+  if (!tr.length) return leadPlay(s, p, L, isD, known);
+  const wi = trickWinner(tr, g), wp = (s.leader + wi) % 3, best = tr[wi];
+  const last = tr.length === 2, tp = sumPts(tr);
+  if (sameTeam(p, wp, d)) {
+    if (last || isBoss(best, g, known)) return fatten(L, g);
+    return cheap(L, g);
+  }
+  const wins = L.filter(c => beats(c, best, g));
+  if (wins.length) {
+    if (last) {
+      const c = cheapWin(wins, g);
+      if (tp === 0 && (c & 7) === J && !isBoss(c, g, known)) return cheap(L, g);
+      return c;
+    }
+    const t = (p + 1) % 3;
+    const bossW = wins.filter(c => isBoss(c, g, known));
+    if (sameTeam(p, t, d)) { if (tp >= 10 && bossW.length) return cheapWin(bossW, g); return cheap(L, g); }
+    if (bossW.length) return cheapWin(bossW, g);
+    if (tp >= 10) return cheapWin(wins, g);
+  }
+  return cheap(L, g);
+}
+function leadPlay(s, p, L, isD, known) {
+  const g = s.g, d = s.decl;
+  if (isD) {
+    const trumps = L.filter(c => g.T[c]);
+    let outT = 0;
+    for (let c = 0; c < 32; c++) if (g.T[c] && !(known & (1 << c))) outT++;
+    if (trumps.length && outT > 0) {
+      const top = maxBy(trumps, c => g.P[c]);
+      if (isBoss(top, g, known)) return top;
+      if (trumps.length >= 2) return minBy(trumps, c => g.P[c]);
+    }
+    const boss = L.filter(c => !g.T[c] && isBoss(c, g, known));
+    if (boss.length) return maxBy(boss, c => PTS[c & 7]);
+    return cheap(L, g);
+  }
+  const dv = s.voids[d];
+  const boss = L.filter(c => !g.T[c] && isBoss(c, g, known) && !(dv >> g.E[c] & 1));
+  if (boss.length) return maxBy(boss, c => PTS[c & 7]);
+  const side = L.filter(c => !g.T[c]);
+  if (side.length) {
+    // keine blanke Zehn hergeben: Farben ohne eigene Zehn bevorzugen
+    const noTen = side.filter(c => !L.includes((c & ~7) | 3));
+    return cheap(noTen.length ? noTen : side, g);
+  }
+  return cheap(L, g);
+}
+function nullPlay(s, p, L, isD) {
+  const g = s.g, tr = s.trick, P = c => g.P[c];
+  if (isD) {
+    if (!tr.length) return minBy(L, P);
+    const best = tr[trickWinner(tr, g)];
+    if (g.E[L[0]] === g.E[tr[0]]) {
+      const under = L.filter(c => !beats(c, best, g));
+      return under.length ? maxBy(under, P) : minBy(L, P);
+    }
+    return maxBy(L, P);
+  }
+  if (!tr.length) {
+    const ok = L.filter(c => !(s.voids[s.decl] >> g.E[c] & 1));
+    return minBy(ok.length ? ok : L, P);
+  }
+  const wi = trickWinner(tr, g), wp = (s.leader + wi) % 3, best = tr[wi];
+  let declPlayed = false;
+  for (let k = 0; k < tr.length; k++) if ((s.leader + k) % 3 === s.decl) declPlayed = true;
+  if (declPlayed) {
+    if (wp === s.decl) { const under = L.filter(c => !beats(c, best, g)); return under.length ? maxBy(under, P) : minBy(L, P); }
+    return maxBy(L, P);
+  }
+  return minBy(L, P);
+}
+
+// Doppelt-Dummy-Suche fürs Endspiel: Wert = Augen des Alleinspielers (Null: 0 oder -1)
+function measure(s) { return s.g.kind === 'null' ? (s.tricks[s.decl] > 0 ? -1 : 0) : s.points[s.decl]; }
+function dd(s, a, b) {
+  if (isOver(s)) return measure(s);
+  const p = s.turn, L = legal(s.hands[p], s.trick, s.g), maxi = p === s.decl;
+  // gleichwertige Nachbarkarten nur einmal (gleiche Farbe, benachbarter Rang in der Hand, gleiche Augen)
+  let best = maxi ? -1e9 : 1e9;
+  for (const c of L) {
+    const u = simPlay(s, c);
+    const v = dd(s, a, b);
+    simUndo(s, u);
+    if (maxi) { if (v > best) best = v; if (best > a) a = best; }
+    else { if (v < best) best = v; if (best < b) b = best; }
+    if (a >= b) break;
+  }
+  return best;
+}
+function rollout(s) { while (!isOver(s)) simPlay(s, quickPlay(s, s.turn)); }
+function util(g, D, declTricks) {
+  if (g.kind === 'null') return declTricks > 0 ? -1 : 1;
+  const need = (g.schwarz || g.ouvert) ? 120 : (g.schneider ? 90 : 61);
+  let u = D >= need ? 1 : -1;
+  if (D >= 90) u += 0.2;
+  if (D <= 30) u -= 0.2;
+  return u + (D - 60) / 600;
+}
+function cloneSim(w) {
+  return { g: w.g, decl: w.decl, hands: w.hands.map(h => h.slice()), trick: w.trick.slice(), leader: w.leader,
+    turn: w.turn, points: w.points.slice(), tricks: w.tricks.slice(), mask: w.mask, voids: w.voids.slice(), skatPts: w.skatPts };
+}
+// Kartenverteilung aus Sicht von p, passend zu allem, was p weiß
+function sampleWorld(s, p, rnd) {
+  rnd = rnd || Math.random;
+  const g = s.g, d = s.decl;
+  const knowsSkat = p === d && !s.handGame;
+  const knowsDecl = g.ouvert && p !== d;
+  let fixed = s.mask;
+  for (const c of s.hands[p]) fixed |= 1 << c;
+  if (knowsSkat) for (const c of s.skat) fixed |= 1 << c;
+  if (knowsDecl) for (const c of s.hands[d]) fixed |= 1 << c;
+  const U = [];
+  for (let c = 0; c < 32; c++) if (!(fixed & (1 << c))) U.push(c);
+  const slots = []; // {q, need, voids}
+  for (let q = 0; q < 3; q++) if (q !== p && !(knowsDecl && q === d)) slots.push({ q, need: s.hands[q].length, voids: s.voids[q] });
+  if (!knowsSkat) slots.push({ q: 3, need: 2, voids: 0 });
+  const bias = (slot, c) => {
+    if (p !== d && slot.q === d) {
+      if (g.kind === 'suit' && g.T[c]) return 2.2;
+      if (g.kind === 'grand' && g.T[c]) return 2.5;
+    }
+    return 1;
+  };
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const ignore = attempt >= 30;
+    const cards = shuffle(U.slice(), rnd);
+    const nOpt = c => slots.reduce((a, sl) => a + (ignore || !(sl.voids >> g.E[c] & 1) ? 1 : 0), 0);
+    cards.sort((a, b) => nOpt(a) - nOpt(b));
+    const cap = slots.map(sl => sl.need), got = slots.map(() => []);
+    let ok = true;
+    for (const c of cards) {
+      let tot = 0; const w = [];
+      for (let i = 0; i < slots.length; i++) {
+        const sl = slots[i];
+        const v = cap[i] > 0 && (ignore || !(sl.voids >> g.E[c] & 1)) ? bias(sl, c) * cap[i] : 0;
+        w.push(v); tot += v;
+      }
+      if (tot <= 0) { ok = false; break; }
+      let r = rnd() * tot, i = 0;
+      while (r >= w[i]) { r -= w[i]; i++; }
+      if (i >= slots.length) i = slots.length - 1;
+      while (w[i] === 0) i--;
+      cap[i]--; got[i].push(c);
+    }
+    if (!ok) continue;
+    const hands = s.hands.map(h => h.slice());
+    let skat = s.skat ? s.skat.slice() : [];
+    slots.forEach((sl, i) => { if (sl.q === 3) skat = got[i]; else hands[sl.q] = got[i]; });
+    return { g, decl: d, hands, trick: s.trick.slice(), leader: s.leader, turn: s.turn, points: s.points.slice(),
+      tricks: s.tricks.slice(), mask: s.mask, voids: s.voids.slice(), skatPts: sumPts(skat) };
+  }
+  return null;
+}
+function chooseCard(s, opts) {
+  opts = opts || {};
+  const p = s.turn, g = s.g;
+  const L = legal(s.hands[p], s.trick, g);
+  if (L.length === 1) return L[0];
+  const sign = p === s.decl ? 1 : -1;
+  const tot = {}; for (const c of L) tot[c] = 0;
+  const t0 = now(), budget = opts.ms == null ? 350 : opts.ms, maxS = opts.samples || 120, minS = opts.minSamples || 12;
+  const ddCards = opts.ddCards == null ? 12 : opts.ddCards;
+  let n = 0;
+  while (n < maxS && (n < minS || now() - t0 < budget)) {
+    const w = sampleWorld(s, p, opts.rnd);
+    if (!w) break;
+    for (const c of L) {
+      const x = cloneSim(w);
+      simPlay(x, c);
+      const rem = x.hands[0].length + x.hands[1].length + x.hands[2].length;
+      let u;
+      if (!isOver(x) && rem <= ddCards) {
+        const v = dd(x, -1e9, 1e9);
+        u = g.kind === 'null' ? (v < 0 ? -1 : 1) : util(g, v + x.skatPts, 1);
+      } else {
+        rollout(x);
+        u = util(g, x.points[x.decl] + x.skatPts, x.tricks[x.decl]);
+      }
+      tot[c] += sign * u;
+    }
+    n++;
+  }
+  const fallback = quickPlay(s, p);
+  let best = fallback, bv = tot[fallback] + 1e-6;
+  for (const c of L) if (tot[c] > bv) { bv = tot[c]; best = c; }
+  return best;
+}
+
+// ---------- Computerspieler: Reizen, Skat, Spielwahl ----------
+// abgestimmt im Selbstspiel (je 400-500 Spiele): Bewertung -> Gewinnchance
+const PROB = { suit: [1.0, 5.6], grand: [0.85, 3.0] };
+function winProb(kind, e) {
+  if (kind === 'null') return e >= 0 ? 0.95 : Math.max(0.03, 0.6 + 0.06 * (e + 1));
+  const [a, b] = PROB[kind]; return 1 / (1 + Math.exp(-a * (e - b)));
+}
+function evalNull(hand) {
+  let danger = 0;
+  for (let su = 0; su < 4; su++) {
+    const rs = hand.filter(c => c >> 3 === su).map(c => c & 7).sort((a, b) => a - b);
+    rs.forEach((r, i) => { const x = r - 2 * i; if (x > 0) danger += x; });
+  }
+  return -danger;
+}
+function evalGame(hand, g, skatPts, pos) {
+  if (g.kind === 'null') return evalNull(hand);
+  const has = new Uint8Array(32);
+  for (const c of hand) has[c] = 1;
+  const grand = g.kind === 'grand';
+  const jw = grand ? [2.0, 1.6, 1.3, 1.1] : [1.6, 1.4, 1.25, 1.15];
+  let s = 0, T = 0;
+  for (let i = 0; i < 4; i++) if (has[JACKS[i]]) { s += jw[i]; T++; }
+  if (!grand) {
+    const b = g.trump * 8, ws = [0.75, 0.75, 0.75, 1.0, 0, 0.8, 0.85, 1.2];
+    for (const r of [7, 3, 6, 5, 2, 1, 0]) if (has[b + r]) { s += ws[r]; T++; }
+    if (T > 5) s += (T - 5) * 0.6;
+    if (T < 5) s -= (5 - T) * 1.2;
+  } else if (T === 0) s -= 2;
+  for (let su = 0; su < 4; su++) {
+    if (!grand && su === g.trump) continue;
+    const b = su * 8;
+    let n = 0;
+    for (const r of [0, 1, 2, 3, 5, 6, 7]) if (has[b + r]) n++;
+    const A = has[b + 7], X = has[b + 3], K = has[b + 6];
+    if (n === 0) { s += grand ? 0.1 : (T >= 5 ? 0.7 : 0.3); continue; }
+    if (A) s += 1.3;
+    if (X) s += A ? 1.0 : (n >= 3 ? 0.35 : (n === 2 ? 0.1 : -0.6));
+    if (K && A && X) s += 0.6; else if (K && (A || X)) s += 0.15;
+    let losers = n - (A ? 1 : 0) - (A && X ? 1 : 0) - (A && X && K ? 1 : 0);
+    if (grand && A && X && n >= 5) losers -= (n - 4) * 0.6;
+    s -= losers * (grand ? 0.8 : 0.55);
+  }
+  s += (skatPts || 0) * 0.05;
+  if (pos === 0 && grand) s += 0.4;
+  return s;
+}
+const CANDIDATES = [0, 1, 2, 3].map(t => makeGame('suit', t)).concat([makeGame('grand'), makeGame('null')]);
+function bestDiscard(cards12, g, pos) {
+  let best = null;
+  for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) {
+    const hand = cards12.filter((_, k) => k !== i && k !== j), skat = [cards12[i], cards12[j]];
+    const e = evalGame(hand, g, sumPts(skat), pos);
+    if (!best || e > best.e) best = { e, hand, skat };
+  }
+  return best;
+}
+// Wert, der mindestens erreicht wird (ohne Schneider)
+function plainValue(g, cards, hand) {
+  if (g.kind === 'null') return 0;
+  const m = matadors(cards, g);
+  return baseValue(g) * (m.n + 1 + (hand ? 1 : 0));
+}
+function ev(p, v) { return p * v - (1 - p) * 2 * v; }
+// Nach Skataufnahme: bestes Spiel samt Drücken
+function planAfterPickup(cards12, bid, pos) {
+  let best = null;
+  for (const g0 of CANDIDATES) {
+    const bd = bestDiscard(cards12, g0, pos);
+    let p = winProb(g0.kind, bd.e);
+    let g = g0, v;
+    if (g0.kind === 'null') {
+      v = 23;
+      if (bd.e >= 0 && bid > 23) { g = makeGame('null', -1, { ouvert: true }); v = 46; p *= 0.92; }
+      if (v < bid) continue;
+    } else {
+      v = plainValue(g0, cards12, false);
+      if (v < bid) {
+        const v2 = v + baseValue(g0);
+        p = v2 >= bid ? p * 0.25 : 0;
+        v = Math.ceil(bid / baseValue(g0)) * baseValue(g0);
+      }
+    }
+    const x = ev(p, v);
+    if (!best || x > best.ev) best = { g, discard: bd.skat, hand: bd.hand, ev: x, p, v };
+  }
+  return best;
+}
+function unknownFor(hand10) { const h = new Set(hand10); return [...Array(32).keys()].filter(c => !h.has(c)); }
+// Einschätzung vor dem Reizen: wie hoch reizt der Spieler, und spielt er Hand?
+function assessHand(hand10, pos, rnd) {
+  rnd = rnd || Math.random;
+  const U = unknownFor(hand10);
+  const K = 14;
+  const pSum = CANDIDATES.map(() => 0);
+  for (let k = 0; k < K; k++) {
+    const sk = shuffle(U.slice(), rnd).slice(0, 2);
+    const c12 = hand10.concat(sk);
+    CANDIDATES.forEach((g, i) => { pSum[i] += winProb(g.kind, bestDiscard(c12, g, pos).e); });
+  }
+  const avgSkat = sumPts(U) / U.length * 2;
+  const options = [];
+  CANDIDATES.forEach((g, i) => {
+    const p = pSum[i] / K;
+    if (g.kind === 'null') {
+      options.push({ g, hand: false, p, v: 23 });
+      const pe = winProb('null', evalNull(hand10));
+      options.push({ g: makeGame('null', -1, { hand: true }), hand: true, p: pe, v: 35 });
+      if (evalNull(hand10) >= 0) options.push({ g: makeGame('null', -1, { hand: true, ouvert: true }), hand: true, p: pe * 0.9, v: 59 });
+      return;
+    }
+    let v = plainValue(g, hand10, false);
+    const m = matadors(hand10, g);
+    if (!m.with && m.n >= 3) v -= baseValue(g); // ein hoher Bube im Skat kostet einen Spitzen
+    options.push({ g, hand: false, p, v });
+    const ph = winProb(g.kind, evalGame(hand10, g, avgSkat, pos) - 0.3);
+    const gh = makeGame(g.kind, g.trump, { hand: true });
+    options.push({ g: gh, hand: true, p: ph, v: v + baseValue(g) });
+  });
+  let max = 0;
+  for (const o of options) if (o.p >= 0.64 && o.v > max) max = o.v;
+  return { max, options };
+}
+function aiBidAction(st, p, info) {
+  const b = st.bid, t = bidTurn(b);
+  if (t.mode === 'say') { const nv = nextBid(b.value); return nv <= info.max ? ['say', nv] : ['pass']; }
+  if (t.mode === 'hear') return b.value <= info.max ? ['yes'] : ['pass'];
+  return info.max >= 18 ? ['say', 18] : ['pass'];
+}
+// Alleinspieler entscheidet: Hand oder Skat aufnehmen
+function aiDecideHand(st, info) {
+  const d = st.bid.declarer, bid = st.bid.value;
+  let bestHand = null;
+  for (const o of info.options) if (o.hand && o.v >= bid) { const x = ev(o.p, o.v); if (!bestHand || x > bestHand.ev) bestHand = { ...o, ev: x }; }
+  // erwarteter Ertrag beim Aufnehmen: Durchschnitt über mögliche Skats
+  const U = unknownFor(st.hands[d]);
+  let pick = 0; const K = 10;
+  for (let k = 0; k < K; k++) {
+    const sk = shuffle(U.slice()).slice(0, 2);
+    const pl = planAfterPickup(st.hands[d].concat(sk), bid, d === st.bid.vh ? 0 : 1);
+    pick += pl ? pl.ev : -2 * bid;
+  }
+  pick /= K;
+  if (bestHand && bestHand.ev > pick && bestHand.p >= 0.7) return { hand: true, g: bestHand.g };
+  return { hand: false };
+}
+
+const api = { SUIT_NAMES, SUIT_SYM, RANK_NAMES, PTS, JACKS, BIDS, makeGame, gameName, beats, trickWinner, legal,
+  sameTeam, matadors, baseValue, nullValue, levels, gameValue, settle, initBid, bidTurn, nextBid, bidAct, shuffle,
+  sortHand, deal, startPlay, playCard, simPlay, isOver, quickPlay, chooseCard, sampleWorld, evalGame, evalNull,
+  bestDiscard, planAfterPickup, assessHand, aiBidAction, aiDecideHand, winProb, PROB, sumPts, pts, CANDIDATES };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else root.Skat = api;
+})(this);
+</script>
+<script>
+{
+const S = window.Skat;
+const NAMES = ['Du', 'Ilse', 'Kurt'];
+const AVC = ['#e9c46a', '#f4a3a8', '#9ad0f5'];
+const $ = id => document.getElementById(id);
+let G, timer = 0;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('skat.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('skat.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const opt = Object.assign({ deck: 'four', speed: '1', ms: '250', pts: true, open: false, score: 'std' }, store.get('opt', {}));
+
+function fresh() { return { st: null, dealer: 2, list: store.get('list', []), bubble: ['', '', ''], info: null, sel: [], hint: -1, hold: false, shown: null, anim: null, nr: store.get('list', []).length }; }
+const delay = ms => ms * +opt.speed;
+const roleOf = (b, p) => p === b.vh ? 'Vorhand' : p === b.mh ? 'Mittelhand' : 'Hinterhand, gibt';
+
+function cardHTML(c, cls, attrs) {
+  if (c < 0) return `<div class="card back ${cls || ''}"></div>`;
+  const s = c >> 3, r = c & 7, R = S.RANK_NAMES[r], Y = S.SUIT_SYM[s];
+  const name = S.SUIT_NAMES[s] + ' ' + ({ B: 'Bube', D: 'Dame', K: 'König', A: 'Ass' }[R] || R);
+  let mid;
+  if (r === 4 || r === 5 || r === 6) mid = `<span class="mid face${r === 4 ? ' jack' : ''}">${R}<small>${Y}</small></span>`;
+  else if (r === 7) mid = `<span class="mid" style="font-size:calc(var(--cw)*.78)">${Y}</span>`;
+  else mid = `<span class="mid">${Y}</span>`;
+  return `<button class="card s${s} ${cls || ''}" data-c="${c}" aria-label="${name}" ${attrs || ''}><span class="ix"><b>${R}</b><i>${Y}</i></span>${mid}<span class="ix br"><b>${R}</b><i>${Y}</i></span></button>`;
+}
+
+// ---------- Ablauf ----------
+function newGame() {
+  G.dealer = (G.dealer + 1) % 3;
+  G.st = S.deal(G.dealer);
+  G.bubble = ['', '', '']; G.sel = []; G.hint = -1; G.shown = null; G.hold = false; G.anim = null; G.res = null;
+  G.info = [0, 1, 2].map(p => S.assessHand(G.st.hands[p], (p - G.st.bid.vh + 3) % 3));
+  advance();
+}
+function advance() {
+  clearTimeout(timer);
+  const st = G.st;
+  if (!st) return newGame();
+  if (G.hold) return render();
+  if (st.phase === 'bid') {
+    const t = S.bidTurn(st.bid);
+    if (!t) return afterBid();
+    render();
+    if (t.p !== 0) timer = setTimeout(() => { const a = S.aiBidAction(st, t.p, G.info[t.p]); doBid(a[0], a[1]); }, delay(750));
+    return;
+  }
+  if (st.phase === 'ai-decl') return aiDeclare();
+  if (st.phase === 'play') {
+    render();
+    const s = st.play;
+    if (s.turn !== 0) timer = setTimeout(() => { play(S.chooseCard(s, { ms: +opt.ms })); }, delay(600));
+    return;
+  }
+  render();
+}
+function doBid(a, v) {
+  const b = G.st.bid, t = S.bidTurn(b);
+  G.bubble[t.p] = a === 'say' ? (t.mode === 'open' ? 'Ich spiele' : String(v)) : a === 'yes' ? 'Ja' : 'Passe';
+  S.bidAct(b, a, v);
+  G.hint = -1;
+  advance();
+}
+function afterBid() {
+  const st = G.st, d = st.bid.declarer;
+  if (d < 0) { st.phase = 'passed'; record({ passed: true }); return render(); }
+  if (d === 0) { st.phase = 'skat'; G.bubble = ['', '', '']; return render(); }
+  st.phase = 'ai-decl';
+  aiDeclare();
+}
+function aiDeclare() {
+  const st = G.st, d = st.bid.declarer;
+  G.bubble = ['', '', ''];
+  render();
+  timer = setTimeout(() => {
+    const dec = S.aiDecideHand(st, G.info[d]);
+    let g;
+    if (dec.hand) { g = dec.g; G.bubble[d] = 'Hand!'; }
+    else {
+      const pl = S.planAfterPickup(st.hands[d].concat(st.skat), st.bid.value, d === st.bid.vh ? 0 : 1);
+      st.hands[d] = pl.hand; st.skat = pl.discard; g = pl.g;
+      G.bubble[d] = 'Ich nehme den Skat';
+    }
+    render();
+    timer = setTimeout(() => { G.bubble[d] = S.gameName(g); begin(g); }, delay(1000));
+  }, delay(900));
+}
+function begin(g) {
+  S.startPlay(G.st, g);
+  const d = G.st.bid.declarer;
+  G.bubble = G.bubble.map((x, i) => i === d ? S.gameName(g) : '');
+  G.sel = []; G.hint = -1;
+  advance();
+}
+function play(c) {
+  const st = G.st, s = st.play, p = s.turn;
+  S.playCard(st, c);
+  G.anim = { c, p }; G.hint = -1;
+  if (!s.trick.length) {
+    G.hold = true;
+    G.shown = s.history[s.history.length - 1];
+    if (st.phase === 'done') record(st.result);
+    render();
+    timer = setTimeout(() => { G.hold = false; G.shown = null; advance(); }, delay(1250));
+    return;
+  }
+  advance();
+}
+function record(r) {
+  if (G.st.recorded) return;
+  G.st.recorded = true;
+  G.nr++;
+  G.list.push(r.passed ? { passed: true } : { d: r.decl, game: r.game, v: r.value, won: r.won, over: !!r.overbid });
+  store.set('list', G.list);
+}
+
+// ---------- Darstellung ----------
+function render() {
+  document.body.classList.toggle('two', opt.deck === 'two');
+  const st = G.st, b = st.bid, pl = st.play;
+  const phase = st.phase, d = b.declarer;
+  // Kopfzeile
+  const n = G.list.length + (st.recorded ? 0 : 1);
+  let stt = `Spiel ${n} · gibt: ${NAMES[st.dealer]}`;
+  if (phase === 'play' || phase === 'done') stt += ` · ${NAMES[d]} spielt ${S.gameName(st.game)}, gereizt ${b.value}`;
+  $('status').textContent = stt;
+  // Mitte oben
+  let badge;
+  if (phase === 'bid') badge = `<b>Reizen</b>${b.value ? 'Reizwert ' + b.value : 'noch nichts gesagt'}`;
+  else if (phase === 'play') badge = `<b>${S.gameName(st.game)}</b>Stich ${Math.min(10, pl.history.length + 1)} von 10`;
+  else if (phase === 'done') badge = `<b>${S.gameName(st.game)}</b>Spiel beendet`;
+  else if (phase === 'passed') badge = `<b>Eingepasst</b>neu geben`;
+  else badge = `<b>${NAMES[d]} spielt</b>Reizwert ${b.value}`;
+  $('badge').innerHTML = badge;
+  // Gegner
+  for (const q of [1, 2]) {
+    const el = $('seat' + q);
+    const hand = pl ? pl.hands[q] : st.hands[q];
+    const showOpen = opt.open || phase === 'done' || (pl && st.game.ouvert && q === d);
+    const isD = d === q && phase !== 'bid';
+    let cards;
+    if (showOpen) cards = `<div class="mini">${S.sortHand(hand, st.game).map(c => cardHTML(c)).join('')}</div>`;
+    else {
+      const w = Math.max(28, Math.min(46, Math.round(el.clientWidth / 6)));
+      cards = `<div class="backs" style="--sw:${w}">${hand.map((_, i) => `<div class="card back" style="margin-left:${i ? -w * 0.72 : 0}px"></div>`).join('')}</div>`;
+    }
+    el.innerHTML = `<div class="who ${isD ? 'decl' : ''}"><div class="av" style="background:${AVC[q]}">${NAMES[q][0]}</div><div><div class="nm">${NAMES[q]}</div><div class="role">${roleOf(b, q)}${trickInfo(q)}</div></div></div>${G.bubble[q] ? `<div class="bub">${G.bubble[q]}</div>` : ''}${cards}`;
+  }
+  renderCenter();
+  renderMe();
+  renderList();
+}
+function trickInfo(q) {
+  const pl = G.st.play;
+  if (!pl) return '';
+  const tr = pl.tricks[q];
+  if (!tr) return '';
+  return ` · ${tr} ${tr === 1 ? 'Stich' : 'Stiche'}` + (opt.pts || G.st.phase === 'done' ? `, ${pl.points[q]} Augen` : '');
+}
+function renderCenter() {
+  const st = G.st, pl = st.play, el = $('center');
+  let h = '';
+  if (st.phase === 'bid' || st.phase === 'skat' || st.phase === 'ai-decl') h += `<div class="skatpile">${cardHTML(-1)}${cardHTML(-1)}</div>`;
+  if (pl) {
+    const t = G.shown || { leader: pl.leader, cards: pl.trick };
+    t.cards.forEach((c, i) => {
+      const p = (t.leader + i) % 3;
+      const fly = G.anim && G.anim.c === c ? ' f' + p : '';
+      const won = G.shown && G.shown.winner === p ? ' won' : '';
+      h += `<div class="slot t${p}${fly}${won}" style="z-index:${i + 1}">${cardHTML(c)}</div>`;
+    });
+  }
+  G.anim = null;
+  el.innerHTML = h;
+  $('panelbox').innerHTML = panelHTML();
+}
+function renderMe() {
+  const st = G.st, b = st.bid, pl = st.play, phase = st.phase;
+  let hand = pl ? pl.hands[0] : st.hands[0];
+  const g = st.game || null;
+  hand = S.sortHand(hand, g);
+  const myTurn = phase === 'play' && pl.turn === 0 && !G.hold;
+  const legal = myTurn ? new Set(S.legal(pl.hands[0], pl.trick, pl.g)) : null;
+  const disc = phase === 'discard';
+  const cards = hand.map(c => {
+    let cls = '';
+    if (myTurn) cls = legal.has(c) ? 'ok' : 'off';
+    if (disc) cls = 'ok' + (G.sel.includes(c) ? ' sel' : '');
+    if (G.hint === c) cls += ' hint';
+    return cardHTML(c, cls, (myTurn && !legal.has(c)) ? 'tabindex="-1" aria-disabled="true"' : '');
+  });
+  const isD = b.declarer === 0 && phase !== 'bid';
+  let tools = '';
+  if (myTurn) tools += `<button class="cbtn small" data-act="tip">Tipp</button>`;
+  if (pl && pl.history.length && phase === 'play') tools += `<button class="cbtn small" data-act="last">Letzter Stich</button>`;
+  $('me').innerHTML = `<div class="mebar"><div class="who ${isD ? 'decl' : ''}"><div class="av" style="background:${AVC[0]}">D</div><div><div class="nm">Du</div><div class="role">${roleOf(b, 0)}${trickInfo(0)}</div></div></div>${G.bubble[0] ? `<div class="bub">${G.bubble[0]}</div>` : ''}${tools}${myTurn ? '<span class="role">Du bist dran.</span>' : ''}</div><div class="hand" id="hand">${cards.join('')}</div>`;
+  fitHand();
+}
+function fitHand() {
+  const el = $('hand');
+  if (!el) return;
+  const cs = el.querySelectorAll('.card');
+  if (!cs.length) return;
+  const cw = cs[0].offsetWidth, W = el.clientWidth - 8, n = cs.length;
+  const step = Math.min(cw * 0.66, (W - cw) / Math.max(1, n - 1));
+  cs.forEach((c, i) => { c.style.marginLeft = i ? (step - cw) + 'px' : '0'; });
+}
+
+// ---------- Tafel in der Tischmitte ----------
+function panelHTML() {
+  const st = G.st, b = st.bid, phase = st.phase;
+  if (phase === 'bid') {
+    const t = S.bidTurn(b);
+    if (!t || t.p !== 0) return '';
+    const tip = G.tipBid ? `<p class="note">Einschätzung deines Blatts: ${G.info[0].max ? 'bis etwa ' + G.info[0].max : 'eher passen'}.</p>` : '';
+    if (t.mode === 'say') {
+      const other = NAMES[b.listener];
+      const vals = []; let v = b.value;
+      for (let i = 0; i < 6; i++) { v = S.nextBid(v); if (!v) break; vals.push(v); }
+      return `<div class="panel"><h2>Du sagst</h2><p>${b.value ? `${other} hält ${b.value}.` : `Du reizt ${other}.`} Wie hoch gehst du?</p>
+        <div class="row">${vals.map((x, i) => `<button class="cbtn ${i ? 'small' : 'main'}" data-act="say" data-v="${x}">${x}</button>`).join('')}<button class="cbtn" data-act="pass">Passe</button></div>
+        <div class="row" style="margin-top:8px"><button class="cbtn small" data-act="tipbid">Einschätzung</button></div>${tip}</div>`;
+    }
+    if (t.mode === 'hear') return `<div class="panel"><h2>${NAMES[b.sayer]} sagt ${b.value}</h2><p>Hältst du mit?</p><div class="row"><button class="cbtn main" data-act="yes">Ja</button><button class="cbtn" data-act="pass">Passe</button><button class="cbtn small" data-act="tipbid">Einschätzung</button></div>${tip}</div>`;
+    return `<div class="panel"><h2>Keiner hat gereizt</h2><p>Als Vorhand kannst du noch für 18 spielen.</p><div class="row"><button class="cbtn main" data-act="say" data-v="18">Ich spiele</button><button class="cbtn" data-act="pass">Einpassen</button><button class="cbtn small" data-act="tipbid">Einschätzung</button></div>${tip}</div>`;
+  }
+  if (phase === 'skat') return `<div class="panel"><h2>Du spielst</h2><p>Gereizt bis ${b.value}. Nimmst du den Skat auf, oder spielst du aus der Hand?</p><div class="row"><button class="cbtn main" data-act="pickup">Skat aufnehmen</button><button class="cbtn" data-act="hand">Hand spielen</button></div></div>`;
+  if (phase === 'discard') return `<div class="panel"><h2>Zwei Karten drücken</h2><p>Wähle unten zwei Karten für den Skat. Ihre Augen zählen für dich.</p><div class="row"><button class="cbtn main" data-act="drop" ${G.sel.length === 2 ? '' : 'disabled'}>Drücken</button><button class="cbtn small" data-act="tipdrop">Tipp</button></div>${G.dropTip ? `<p class="note">${G.dropTip}</p>` : ''}</div>`;
+  if (phase === 'declare') return declareHTML();
+  if (phase === 'passed') return `<div class="panel"><h2>Eingepasst</h2><p>Keiner wollte spielen. Die Karten werden neu gegeben.</p><div class="row"><button class="cbtn main" data-act="next">Neu geben</button></div></div>`;
+  if (phase === 'done' && !G.hold) return resultHTML();
+  if (G.lastOpen && st.play && st.play.history.length) {
+    const t = st.play.history[st.play.history.length - 1];
+    return `<div class="panel"><h2>Letzter Stich</h2><p>${NAMES[t.winner]} hat ihn bekommen.</p><div class="row">${t.cards.map((c, i) => `<div><div class="role" style="color:#5b5444">${NAMES[(t.leader + i) % 3]}</div>${cardHTML(c)}</div>`).join('')}</div><div class="row" style="margin-top:10px"><button class="cbtn" data-act="last">Schließen</button></div></div>`;
+  }
+  return '';
+}
+function declareHTML() {
+  const st = G.st, b = st.bid, D = G.decl;
+  const hand = D.hand;
+  const kinds = [[3, 'Kreuz'], [2, 'Pik'], [1, 'Herz'], [0, 'Karo'], ['grand', 'Grand'], ['null', 'Null']];
+  const mk = () => D.k === 'null' ? S.makeGame('null', -1, { hand, ouvert: D.ouv }) : D.k === 'grand' ? S.makeGame('grand', -1, { hand, schneider: D.sch, schwarz: D.sw, ouvert: D.ouv }) : S.makeGame('suit', D.k, { hand, schneider: D.sch, schwarz: D.sw, ouvert: D.ouv });
+  const cards = hand ? st.hands[0] : st.hands[0].concat(st.skat);
+  const btns = kinds.map(([k, nm]) => {
+    const g = k === 'null' ? S.makeGame('null', -1, { hand, ouvert: D.ouv }) : k === 'grand' ? S.makeGame('grand') : S.makeGame('suit', k);
+    const base = k === 'null' ? S.nullValue(g) : S.baseValue(g);
+    const dis = k === 'null' && base < b.value;
+    const sym = typeof k === 'number' ? `<span class="sym s${k}" style="color:var(--sc)">${S.SUIT_SYM[k]}</span>` : `<span class="sym">${k === 'grand' ? 'G' : '0'}</span>`;
+    return `<button class="cbtn ${D.k === k ? 'on' : ''}" data-act="kind" data-k="${k}" ${dis ? 'disabled' : ''}>${sym}${nm}<small>${base}</small></button>`;
+  }).join('');
+  const g = mk();
+  let calc = '', ok = true;
+  if (g.kind === 'null') {
+    calc = `${S.gameName(g)}: ${S.nullValue(g)}`;
+  } else {
+    const m = S.matadors(cards, g), parts = S.levels(g, m, {});
+    const lv = parts.reduce((a, p) => a + p[1], 0), v = S.baseValue(g) * lv;
+    calc = `${parts.map(p => p[0]).join(', ')} = ${lv} × ${S.baseValue(g)} = <b>${v}</b>` + (hand ? ' <span class="note">(Spitzen ohne Skat gezählt)</span>' : '');
+    if (v < b.value) { ok = false; calc += `<div class="warn">${v + S.baseValue(g) >= b.value ? 'Reicht nur mit Schneider.' : 'Überreizt: das Spiel ist so verloren.'}</div>`; }
+  }
+  const flags = [];
+  if (hand && g.kind !== 'null') flags.push(['sch', 'Schneider angesagt'], ['sw', 'Schwarz angesagt']);
+  if (hand || g.kind === 'null') flags.push(['ouv', 'Ouvert']);
+  return `<div class="panel"><h2>Spiel ansagen</h2><p>Gereizt bis ${b.value}${hand ? ', Hand' : ''}.</p><div class="games">${btns}</div>
+    <div class="row">${flags.map(([k, nm]) => `<button class="cbtn small ${D[k] ? 'on' : ''}" data-act="flag" data-f="${k}">${nm}</button>`).join('')}</div>
+    <div class="calc">${calc}</div><div class="row"><button class="cbtn main" data-act="announce">${ok ? 'Ansagen' : 'Trotzdem ansagen'}</button></div></div>`;
+}
+function resultHTML() {
+  const st = G.st, r = st.result, d = r.decl;
+  const who = d === 0 ? 'Du hast' : NAMES[d] + ' hat';
+  let calc;
+  if (r.kind === 'null') calc = `${r.game}: ${r.value}`;
+  else calc = `${r.parts.map(p => p[0]).join(', ')} = ${r.parts.reduce((a, p) => a + p[1], 0)} × ${r.base} = ${r.parts.reduce((a, p) => a + p[1], 0) * r.base}` + (r.overbid ? `<div class="warn">Überreizt (gereizt ${r.bid}): gewertet als ${r.value}.</div>` : '');
+  const pts = r.kind === 'null' ? (r.won ? 'keinen Stich bekommen' : 'einen Stich bekommen') : `${r.declPts} Augen`;
+  const sc = st.result.score;
+  return `<div class="panel"><h2>${who} ${r.won ? 'gewonnen' : 'verloren'}</h2><p>${r.game}, ${pts}.</p>
+    <div class="calc">${calc}</div>
+    <div class="row" style="justify-content:space-between"><span class="big ${sc > 0 ? 'plus' : 'minus'}">${sc > 0 ? '+' : '−'}${Math.abs(sc)}</span><span class="row"><span class="note">Skat:</span>${st.skat.map(c => `<span style="--cw:40px;display:inline-block">${cardHTML(c)}</span>`).join('')}</span></div>
+    <div class="row" style="margin-top:10px"><button class="cbtn main" data-act="next">Nächstes Spiel</button></div></div>`;
+}
+
+// ---------- Liste ----------
+function renderList() {
+  const L = G.list, sf = opt.score === 'sf';
+  if (!L.length) { $('list').innerHTML = `<div class="empty">Noch kein Spiel notiert.</div>`; return; }
+  const tot = [0, 0, 0];
+  const rows = L.map((e, i) => {
+    if (e.passed) return `<tr><td>${i + 1}</td><td>eingepasst</td><td></td><td></td><td></td></tr>`;
+    const cells = ['', '', ''];
+    let s = e.won ? e.v : -2 * e.v;
+    if (sf) s += e.won ? 50 : -50;
+    tot[e.d] += s; cells[e.d] = tot[e.d];
+    if (sf && !e.won) for (let q = 0; q < 3; q++) if (q !== e.d) { tot[q] += 40; cells[q] = tot[q]; }
+    const sp = `${e.game}${e.over ? ', überreizt' : ''} ${e.won ? '+' : '−'}${Math.abs(s)}`;
+    return `<tr><td>${i + 1}</td><td>${sp}</td>${cells.map((c, q) => `<td class="${q === e.d && !e.won ? 'neg' : ''}">${c}</td>`).join('')}</tr>`;
+  }).reverse();
+  $('list').innerHTML = `<table class="list"><thead><tr><th>Nr</th><th>Spiel</th><th>Du</th><th>Ilse</th><th>Kurt</th></tr></thead><tbody>${rows.join('')}</tbody><tfoot><tr><td></td><td style="font:700 14px 'Alegreya Sans'">Summe</td>${tot.map(t => `<td>${t}</td>`).join('')}</tr></tfoot></table>`;
+}
+
+// ---------- Eingaben ----------
+document.addEventListener('click', e => {
+  const cardEl = e.target.closest('#hand .card');
+  const st = G.st;
+  if (cardEl) {
+    const c = +cardEl.dataset.c;
+    if (st.phase === 'discard') {
+      G.sel = G.sel.includes(c) ? G.sel.filter(x => x !== c) : G.sel.length < 2 ? G.sel.concat([c]) : [G.sel[1], c];
+      return render();
+    }
+    if (st.phase === 'play' && st.play.turn === 0 && !G.hold && S.legal(st.play.hands[0], st.play.trick, st.play.g).includes(c)) { G.lastOpen = false; play(c); }
+    return;
+  }
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const a = btn.dataset.act;
+  if (a === 'say') { G.tipBid = false; doBid('say', +btn.dataset.v); }
+  else if (a === 'yes') { G.tipBid = false; doBid('yes'); }
+  else if (a === 'pass') { G.tipBid = false; doBid('pass'); }
+  else if (a === 'tipbid') { G.tipBid = true; render(); }
+  else if (a === 'pickup') { st.hands[0] = st.hands[0].concat(st.skat); st.skat = []; st.phase = 'discard'; G.sel = []; G.dropTip = ''; render(); }
+  else if (a === 'hand') { st.phase = 'declare'; G.decl = { hand: true, k: suggestKind(st.hands[0], true), sch: false, sw: false, ouv: false }; render(); }
+  else if (a === 'tipdrop') {
+    const pl = S.planAfterPickup(st.hands[0], st.bid.value, st.bid.vh === 0 ? 0 : 1);
+    G.sel = pl.discard.slice();
+    G.dropTip = `Vorschlag: ${pl.discard.map(c => S.SUIT_NAMES[c >> 3] + ' ' + S.RANK_NAMES[c & 7]).join(' und ')} drücken, dann ${S.gameName(pl.g)} spielen.` +
+      (pl.p < 0.35 ? ' Schwer: für diesen Reizwert reicht das Blatt kaum, das ist das kleinste Übel.' : '');
+    G.sugg = pl.g;
+    render();
+  }
+  else if (a === 'drop') {
+    if (G.sel.length !== 2) return;
+    st.skat = G.sel.slice(); st.hands[0] = st.hands[0].filter(c => !G.sel.includes(c)); G.sel = [];
+    st.phase = 'declare';
+    const k = G.sugg ? (G.sugg.kind === 'suit' ? G.sugg.trump : G.sugg.kind) : suggestKind(st.hands[0].concat(st.skat), false);
+    G.decl = { hand: false, k, sch: false, sw: false, ouv: false };
+    render();
+  }
+  else if (a === 'kind') { const k = btn.dataset.k; G.decl.k = isNaN(+k) ? k : +k; if (G.decl.k !== 'null' && !G.decl.hand) G.decl.ouv = false; render(); }
+  else if (a === 'flag') {
+    const f = btn.dataset.f, D = G.decl; D[f] = !D[f];
+    if (f === 'sw' && D.sw) D.sch = true;
+    if (f === 'sch' && !D.sch) { D.sw = false; D.ouv = D.k === 'null' ? D.ouv : false; }
+    if (f === 'ouv' && D.ouv && D.k !== 'null') { D.sch = true; D.sw = true; }
+    if (f === 'sw' && !D.sw && D.k !== 'null') D.ouv = false;
+    render();
+  }
+  else if (a === 'announce') {
+    if (G.decl.k === 'null' && S.nullValue(S.makeGame('null', -1, { hand: G.decl.hand, ouvert: G.decl.ouv })) < st.bid.value) return;
+    const D = G.decl, f = { hand: D.hand, schneider: D.sch, schwarz: D.sw, ouvert: D.ouv };
+    const g = D.k === 'null' ? S.makeGame('null', -1, { hand: D.hand, ouvert: D.ouv }) : D.k === 'grand' ? S.makeGame('grand', -1, f) : S.makeGame('suit', D.k, f);
+    G.sugg = null; G.bubble[0] = S.gameName(g); begin(g);
+  }
+  else if (a === 'tip') { G.hint = S.chooseCard(st.play, { ms: Math.max(400, +opt.ms) }); render(); }
+  else if (a === 'last') { G.lastOpen = !G.lastOpen; render(); }
+  else if (a === 'next') { G.lastOpen = false; newGame(); }
+});
+function suggestKind(cards, hand) {
+  let best = null;
+  for (const g of S.CANDIDATES) {
+    const e = hand || cards.length === 10 ? S.evalGame(cards.slice(0, 10), g, 0, 0) : S.bestDiscard(cards, g, 0).e;
+    const p = S.winProb(g.kind, e);
+    if (!best || p > best.p) best = { p, k: g.kind === 'suit' ? g.trump : g.kind };
+  }
+  return best.k;
+}
+$('newlist').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Wirklich löschen?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Neue Liste'; }, 3000); return; }
+  G.list = []; G.nr = 0; store.set('list', []); b.dataset.sure = ''; b.textContent = 'Neue Liste'; renderList();
+});
+const bindOpt = (id, key, isBool) => {
+  const el = $(id);
+  if (isBool) el.checked = !!opt[key]; else el.value = opt[key];
+  el.addEventListener('change', () => { opt[key] = isBool ? el.checked : el.value; store.set('opt', opt); if (G.st) render(); });
+};
+bindOpt('o-deck', 'deck'); bindOpt('o-speed', 'speed'); bindOpt('o-ms', 'ms'); bindOpt('o-pts', 'pts', true); bindOpt('o-open', 'open', true); bindOpt('o-score', 'score');
+const ro = new ResizeObserver(() => fitHand());
+ro.observe($('me'));
+
+function start(data) {
+  G = data && data.st ? data : fresh();
+  G.hold = false; G.shown = null;
+  if (G.st && G.st.phase === 'done' && !G.st.recorded) record(G.st.result);
+  advance();
+}
+window.claude?.hot?.snapshot?.(() => G);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
