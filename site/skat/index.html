@@ -1168,7 +1168,8 @@ function renderList() {
   sv.innerHTML = opts.join('');
   sv.value = String(VIEW);
   sv.hidden = !SER.done.length;
-  if (!arch) { const cur = $('list').querySelector('tr.cur'); if (cur) cur.scrollIntoView({ block: 'nearest' }); }
+  // nur die Liste selbst scrollen, nie die Seite (auf dem Handy liegt die Liste unter dem Tisch)
+  if (!arch) { const w = $('list'), cur = w.querySelector('tr.cur'); if (cur) w.scrollTop = Math.max(0, cur.offsetTop - w.clientHeight / 2); }
 }
 $('sview').addEventListener('change', e => { VIEW = +e.target.value; renderList(); });
 
