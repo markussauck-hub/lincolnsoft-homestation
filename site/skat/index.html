@@ -83,14 +83,17 @@ details.opts summary::-webkit-details-marker{display:none}
 .hand .card.off{filter:brightness(.62) saturate(.7)}
 .hand .card.hint{box-shadow:0 0 0 4px var(--gold),0 6px 14px rgba(0,0,0,.4);transform:translateY(-12%)}
 .card{--sc:#1a1a1a;position:relative;flex:none;width:var(--cw);height:calc(var(--cw)*1.45);border-radius:calc(var(--cw)*.09);background:var(--card);border:1px solid #cdbf9f;box-shadow:0 1px 0 rgba(0,0,0,.25),0 4px 10px rgba(0,0,0,.28);color:var(--sc);font-family:Alegreya,Georgia,"Palatino Linotype",serif;padding:0}
-.s3{--sc:#151515}.s2{--sc:#1c7a3c}.s1{--sc:#c41e2e}.s0{--sc:#df8a00}
-.two .s2{--sc:#151515}.two .s0{--sc:#c41e2e}
-.ix{position:absolute;left:7%;top:4%;display:flex;flex-direction:column;align-items:center;font-weight:800;font-size:calc(var(--cw)*.25);line-height:.92}
-.ix i{font-style:normal;font-size:.9em}
-.ix.br{left:auto;top:auto;right:7%;bottom:4%;transform:rotate(180deg)}
-.mid{position:absolute;inset:20% 19%;display:grid;place-items:center;font-size:calc(var(--cw)*.5);line-height:1}
-.face{border:1.5px solid var(--sc);border-radius:calc(var(--cw)*.06);background:color-mix(in srgb,var(--sc) 11%,var(--card));font-weight:800;font-size:calc(var(--cw)*.42);grid-template-rows:1fr auto;padding:8% 0}
-.face small{font-size:.55em}
+.s3{--sc:#111}.s2{--sc:#0b8a34}.s1{--sc:#d0102a}.s0{--sc:#ee8a00}
+.two .s2{--sc:#111}.two .s0{--sc:#d0102a}
+.ix{position:absolute;left:5%;top:3%;width:34%;display:flex;flex-direction:column;align-items:center;font-weight:800;font-size:calc(var(--cw)*.31);line-height:.95;letter-spacing:-.04em}
+.ix .pip{width:calc(var(--cw)*.26);height:calc(var(--cw)*.26);margin-top:1px}
+.pip{display:block;fill:currentColor}
+.ix.br{left:auto;top:auto;right:5%;bottom:3%;transform:rotate(180deg)}
+.mid{position:absolute;inset:24% 14% 16% 38%;display:grid;place-items:center;line-height:1}
+.mid .pip{width:calc(var(--cw)*.4);height:calc(var(--cw)*.4)}
+.mid.ace .pip{width:calc(var(--cw)*.5);height:calc(var(--cw)*.5)}
+.face{border:2px solid var(--sc);border-radius:calc(var(--cw)*.06);background:color-mix(in srgb,var(--sc) 11%,var(--card));font-weight:800;font-size:calc(var(--cw)*.42);grid-template-rows:1fr auto;padding:8% 0}
+.face .pip{width:calc(var(--cw)*.2);height:calc(var(--cw)*.2);margin:2px auto 0}
 .face.jack{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--sc) 20%,var(--card)) 0 4px,color-mix(in srgb,var(--sc) 9%,var(--card)) 4px 8px)}
 .back{background:repeating-linear-gradient(45deg,#7c1e26 0 4px,#93303a 4px 8px);border:3px solid var(--card)}
 .block{background:var(--paper);color:var(--pink);border-radius:6px;padding:14px 14px 12px;box-shadow:0 10px 26px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden;transform:rotate(.6deg)}
@@ -121,11 +124,17 @@ details.opts summary::-webkit-details-marker{display:none}
 .rules summary{cursor:pointer;font-weight:700;min-height:32px}
 .rules p{margin:6px 0}
 @media(max-width:900px){.room{grid-template-columns:minmax(0,1fr);height:auto}.table{min-height:min(760px,calc(100svh - 70px))}.block{transform:none;max-height:none}.listwrap{max-height:420px}}
-@media(max-width:600px){:root{--cw:52px}.table{padding:10px;border-radius:18px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(230px,1fr) auto}.seat.l{grid-column:1;grid-row:1}.seat.r{grid-column:2;grid-row:1}.badge{grid-column:1/-1;grid-row:2}.center{grid-row:3}.me{grid-row:4}.av{width:32px;height:32px;font-size:15px}.top h1{font-size:22px}.status{order:3;flex-basis:100%}.games .cbtn{min-height:44px;padding:4px}.sym{font-size:18px}.panel{padding:12px}.panel h2{font-size:23px}}
+@media(max-width:600px){:root{--cw:56px}.table{padding:10px;border-radius:18px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(230px,1fr) auto}.seat.l{grid-column:1;grid-row:1}.seat.r{grid-column:2;grid-row:1}.badge{grid-column:1/-1;grid-row:2}.center{grid-row:3}.me{grid-row:4}.av{width:32px;height:32px;font-size:15px}.top h1{font-size:22px}.status{order:3;flex-basis:100%}.games .cbtn{min-height:44px;padding:4px}.sym{font-size:18px}.panel{padding:12px}.panel h2{font-size:23px}}
 @media(prefers-reduced-motion:reduce){.f0,.f1,.f2{animation:none}.hand .card{transition:none}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="su0" viewBox="0 0 100 100"><path d="M50 3 Q66 28 90 50 Q66 72 50 97 Q34 72 10 50 Q34 28 50 3Z"/></symbol>
+  <symbol id="su1" viewBox="0 0 100 100"><path d="M50 93C22 70 5 53 5 32 5 16 17 6 30 6c9 0 16 5 20 13 4-8 11-13 20-13 13 0 25 10 25 26 0 21-17 38-45 61Z"/></symbol>
+  <symbol id="su2" viewBox="0 0 100 100"><path d="M50 4C62 24 95 40 95 63c0 13-10 21-22 21-8 0-15-4-18-10 1 10 5 18 13 22H32c8-4 12-12 13-22-3 6-10 10-18 10C15 84 5 76 5 63 5 40 38 24 50 4Z"/></symbol>
+  <symbol id="su3" viewBox="0 0 100 100"><circle cx="50" cy="27" r="21"/><circle cx="26" cy="61" r="21"/><circle cx="74" cy="61" r="21"/><circle cx="50" cy="52" r="12"/><path d="M45 58c0 16-4 28-14 38h38C59 86 55 74 55 58Z"/></symbol>
+</defs></svg>
 <header class="top">
   <h1>Skat</h1>
   <div class="status" id="status">Drei am Tisch: du, Ilse und Kurt.</div>
@@ -780,15 +789,16 @@ function fresh() { return { st: null, dealer: 2, bubble: ['', '', ''], info: nul
 const delay = ms => ms * +opt.speed;
 const roleOf = (b, p) => p === b.vh ? 'Vorhand' : p === b.mh ? 'Mittelhand' : 'Hinterhand, gibt';
 
+const pip = s => `<svg class="pip" viewBox="0 0 100 100" aria-hidden="true"><use href="#su${s}"/></svg>`;
 function cardHTML(c, cls, attrs) {
   if (c < 0) return `<div class="card back ${cls || ''}"></div>`;
-  const s = c >> 3, r = c & 7, R = S.RANK_NAMES[r], Y = S.SUIT_SYM[s];
+  const s = c >> 3, r = c & 7, R = S.RANK_NAMES[r];
   const name = S.SUIT_NAMES[s] + ' ' + ({ B: 'Bube', D: 'Dame', K: 'König', A: 'Ass' }[R] || R);
   let mid;
-  if (r === 4 || r === 5 || r === 6) mid = `<span class="mid face${r === 4 ? ' jack' : ''}">${R}<small>${Y}</small></span>`;
-  else if (r === 7) mid = `<span class="mid" style="font-size:calc(var(--cw)*.78)">${Y}</span>`;
-  else mid = `<span class="mid">${Y}</span>`;
-  return `<button class="card s${s} ${cls || ''}" data-c="${c}" aria-label="${name}" ${attrs || ''}><span class="ix"><b>${R}</b><i>${Y}</i></span>${mid}<span class="ix br"><b>${R}</b><i>${Y}</i></span></button>`;
+  if (r === 4 || r === 5 || r === 6) mid = `<span class="mid face${r === 4 ? ' jack' : ''}">${R}${pip(s)}</span>`;
+  else mid = `<span class="mid${r === 7 ? ' ace' : ''}">${pip(s)}</span>`;
+  const ix = `<b>${R}</b>${pip(s)}`;
+  return `<button class="card s${s} ${cls || ''}" data-c="${c}" aria-label="${name}" ${attrs || ''}><span class="ix">${ix}</span>${mid}<span class="ix br">${ix}</span></button>`;
 }
 
 // ---------- Geräusche ----------
@@ -1085,7 +1095,7 @@ function declareHTML() {
     const g = k === 'null' ? S.makeGame('null', -1, { hand, ouvert: D.ouv }) : k === 'grand' ? S.makeGame('grand') : S.makeGame('suit', k);
     const base = k === 'null' ? S.nullValue(g) : S.baseValue(g);
     const dis = k === 'null' && base < b.value;
-    const sym = typeof k === 'number' ? `<span class="sym s${k}" style="color:var(--sc)">${S.SUIT_SYM[k]}</span>` : `<span class="sym">${k === 'grand' ? 'G' : '0'}</span>`;
+    const sym = typeof k === 'number' ? `<span class="sym s${k}" style="color:var(--sc);width:24px;height:24px;display:block">${pip(k)}</span>` : `<span class="sym">${k === 'grand' ? 'G' : '0'}</span>`;
     return `<button class="cbtn ${D.k === k ? 'on' : ''}" data-act="kind" data-k="${k}" ${dis ? 'disabled' : ''}>${sym}${nm}<small>${base}</small></button>`;
   }).join('');
   const g = mk();
