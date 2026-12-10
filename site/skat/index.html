@@ -83,10 +83,9 @@ details.opts summary::-webkit-details-marker{display:none}
 .hand .card.off{filter:brightness(.62) saturate(.7)}
 .hand .card.hint{box-shadow:0 0 0 4px var(--gold),0 6px 14px rgba(0,0,0,.4);transform:translateY(-12%)}
 .card{--sc:#1a1a1a;position:relative;flex:none;width:var(--cw);height:calc(var(--cw)*1.45);border-radius:calc(var(--cw)*.09);background:var(--card);border:1px solid #cdbf9f;box-shadow:0 1px 0 rgba(0,0,0,.25),0 4px 10px rgba(0,0,0,.28);color:var(--sc);font-family:Alegreya,Georgia,"Palatino Linotype",serif;padding:0}
-.s3{--sc:#111}.s2{--sc:#0b8a34}.s1{--sc:#d0102a}.s0{--sc:#ee8a00}
-.two .s2{--sc:#111}.two .s0{--sc:#d0102a}
+.s3{--sc:#111}.s2{--sc:#111}.s1{--sc:#d0102a}.s0{--sc:#d0102a}
 .ix{position:absolute;left:5%;top:3%;width:34%;display:flex;flex-direction:column;align-items:center;font-weight:800;font-size:calc(var(--cw)*.31);line-height:.95;letter-spacing:-.04em}
-.ix .pip{width:calc(var(--cw)*.26);height:calc(var(--cw)*.26);margin-top:1px}
+.ix .pip{width:calc(var(--cw)*.29);height:calc(var(--cw)*.29);margin-top:1px}
 .pip{display:block;fill:currentColor}
 .ix.br{left:auto;top:auto;right:5%;bottom:3%;transform:rotate(180deg)}
 .mid{position:absolute;inset:24% 14% 16% 38%;display:grid;place-items:center;line-height:1}
@@ -132,8 +131,8 @@ details.opts summary::-webkit-details-marker{display:none}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="su0" viewBox="0 0 100 100"><path d="M50 3 Q66 28 90 50 Q66 72 50 97 Q34 72 10 50 Q34 28 50 3Z"/></symbol>
   <symbol id="su1" viewBox="0 0 100 100"><path d="M50 93C22 70 5 53 5 32 5 16 17 6 30 6c9 0 16 5 20 13 4-8 11-13 20-13 13 0 25 10 25 26 0 21-17 38-45 61Z"/></symbol>
-  <symbol id="su2" viewBox="0 0 100 100"><path d="M50 4C62 24 95 40 95 63c0 13-10 21-22 21-8 0-15-4-18-10 1 10 5 18 13 22H32c8-4 12-12 13-22-3 6-10 10-18 10C15 84 5 76 5 63 5 40 38 24 50 4Z"/></symbol>
-  <symbol id="su3" viewBox="0 0 100 100"><circle cx="50" cy="27" r="21"/><circle cx="26" cy="61" r="21"/><circle cx="74" cy="61" r="21"/><circle cx="50" cy="52" r="12"/><path d="M45 58c0 16-4 28-14 38h38C59 86 55 74 55 58Z"/></symbol>
+  <symbol id="su2" viewBox="0 0 100 100"><path d="M50 1C55 14 96 36 96 62c0 13-9 21-21 21-9 0-16-5-20-12 0 12 4 20 14 26H31c10-6 14-14 14-26-4 7-11 12-20 12C13 83 4 75 4 62 4 36 45 14 50 1Z"/></symbol>
+  <symbol id="su3" viewBox="0 0 100 100"><circle cx="50" cy="24" r="22"/><circle cx="23" cy="59" r="22"/><circle cx="77" cy="59" r="22"/><path d="M50 40l9 22H41Z"/><path d="M46 56c0 18-5 30-15 41h38C59 86 54 74 54 56Z"/></symbol>
 </defs></svg>
 <header class="top">
   <h1>Skat</h1>
@@ -141,7 +140,6 @@ details.opts summary::-webkit-details-marker{display:none}
   <button class="tbtn" id="snd" aria-pressed="true">Ton an</button>
   <details class="opts" id="opts"><summary class="tbtn">Einstellungen</summary>
     <div class="optbox">
-      <label>Kartenbild <select id="o-deck"><option value="four">Turnierbild, vierfarbig</option><option value="two">Französisch, zweifarbig</option></select></label>
       <label>Tempo <select id="o-speed"><option value="1.6">gemächlich</option><option value="1">normal</option><option value="0.5">zügig</option></select></label>
       <label>Spielstärke <select id="o-ms"><option value="250">gut</option><option value="900">stark (denkt länger)</option></select></label>
       <label>Spiele je Serie <select id="o-len"><option value="12">12</option><option value="24">24</option><option value="36">36 (Preisskat)</option></select></label>
@@ -773,7 +771,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('skat.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('skat.' + k, JSON.stringify(v)); } catch (e) {} }
 };
-const opt = Object.assign({ deck: 'four', speed: '1', ms: '250', pts: true, open: false, sound: true, len: '36' }, store.get('opt', {}));
+const opt = Object.assign({ speed: '1', ms: '250', pts: true, open: false, sound: true, len: '36' }, store.get('opt', {}));
 // Serien wie beim Preisskat: cur = laufende Serie, done = abgeschlossene
 function loadSeries() {
   let s = store.get('series', null);
@@ -964,7 +962,6 @@ function record(r) {
 
 // ---------- Darstellung ----------
 function render() {
-  document.body.classList.toggle('two', opt.deck === 'two');
   const st = G.st, b = st.bid, pl = st.play;
   const phase = st.phase, d = b.declarer;
   // Kopfzeile
@@ -1263,7 +1260,7 @@ const bindOpt = (id, key, isBool) => {
   if (isBool) el.checked = !!opt[key]; else el.value = opt[key];
   el.addEventListener('change', () => { opt[key] = isBool ? el.checked : el.value; store.set('opt', opt); if (G.st) render(); });
 };
-bindOpt('o-deck', 'deck'); bindOpt('o-speed', 'speed'); bindOpt('o-ms', 'ms'); bindOpt('o-pts', 'pts', true); bindOpt('o-open', 'open', true); bindOpt('o-len', 'len');
+bindOpt('o-speed', 'speed'); bindOpt('o-ms', 'ms'); bindOpt('o-pts', 'pts', true); bindOpt('o-open', 'open', true); bindOpt('o-len', 'len');
 const sndBtn = $('snd');
 const showSnd = () => { sndBtn.textContent = opt.sound ? 'Ton an' : 'Ton aus'; sndBtn.setAttribute('aria-pressed', opt.sound ? 'true' : 'false'); };
 sndBtn.addEventListener('click', () => { opt.sound = !opt.sound; store.set('opt', opt); showSnd(); if (opt.sound) Snd.card(0); });
