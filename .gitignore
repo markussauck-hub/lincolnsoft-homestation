@@ -1,1 +1,3 @@
 .deploy.lock
+# Private Seiten (z. B. Familienfotos) kommen nicht ins öffentliche Repo, sie liegen nur auf dem Server
+site/mutti/memory-*/

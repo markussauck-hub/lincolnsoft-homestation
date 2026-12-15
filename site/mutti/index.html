@@ -9,11 +9,11 @@
 *{box-sizing:border-box;min-width:0}
 html{height:100%}
 body{margin:0;min-height:100%;color:#f7ecdc;font:18px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:#24150c;background:radial-gradient(ellipse at 50% 0%,#6b4325 0%,#3a2213 45%,#1c0f07 100%)}
-main{max-width:1100px;margin:0 auto;padding:clamp(28px,6vw,72px) 20px 48px}
+main{max-width:1440px;margin:0 auto;padding:clamp(28px,6vw,72px) 20px 48px}
 h1{font-family:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-weight:700;font-size:clamp(38px,6vw,60px);line-height:1.05;margin:0;color:#f6cf8e;text-align:center}
 .sub{text-align:center;color:#e3cdb2;font-size:clamp(18px,2.2vw,21px);margin:12px 0 clamp(28px,5vw,52px)}
 .grid{display:flex;flex-wrap:wrap;gap:clamp(20px,3vw,36px);justify-content:center}
-a.tile{flex:1 1 380px;max-width:500px;display:flex;flex-direction:column;text-decoration:none;color:inherit;border-radius:26px;overflow:hidden;background:#2e1b0f;border:2px solid rgba(246,207,142,.35);box-shadow:0 18px 40px rgba(0,0,0,.45);transition:transform .2s,box-shadow .2s,border-color .2s}
+a.tile{flex:1 1 300px;max-width:440px;display:flex;flex-direction:column;text-decoration:none;color:inherit;border-radius:26px;overflow:hidden;background:#2e1b0f;border:2px solid rgba(246,207,142,.35);box-shadow:0 18px 40px rgba(0,0,0,.45);transition:transform .2s,box-shadow .2s,border-color .2s}
 a.tile:hover,a.tile:focus-visible{transform:translateY(-6px);box-shadow:0 26px 50px rgba(0,0,0,.55);border-color:#f6cf8e;outline:none}
 a.tile:focus-visible{box-shadow:0 0 0 4px #f6cf8e,0 26px 50px rgba(0,0,0,.55)}
 .art{display:block;width:100%;height:auto}
@@ -23,13 +23,14 @@ h2{font-family:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-si
 .go{align-self:flex-start;margin-top:12px;font-weight:800;font-size:19px;padding:10px 22px;border-radius:14px;background:linear-gradient(#f7d79e,#cf9350);color:#3a1a06}
 .romme .txt{background:linear-gradient(#1d5a3c,#123a27)}
 .sol .txt{background:linear-gradient(#5a1a25,#330c14)}
+.mem .txt{background:linear-gradient(#6a4220,#3e240f)}
 @media(prefers-reduced-motion:reduce){a.tile{transition:none}}
 </style>
 </head>
 <body>
 <main>
   <h1>Muttis Spielecke</h1>
-  <p class="sub">Zwei Spiele zum Entspannen – einfach antippen und losspielen.</p>
+  <p class="sub">Drei Spiele zum Entspannen – einfach antippen und losspielen.</p>
   <div class="grid">
     <a class="tile romme" href="/romme/">
       <svg class="art" viewBox="0 0 500 300" aria-hidden="true">
@@ -88,6 +89,33 @@ h2{font-family:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-si
       <div class="txt">
         <h2>Solitär</h2>
         <p>Das Steckspiel mit Glaskugeln auf dem Bronzebrett: springen, bis nur noch eine Kugel übrig ist.</p>
+        <span class="go">Spielen ›</span>
+      </div>
+    </a>
+    <a class="tile mem" href="/mutti/memory-61b8f289/">
+      <svg class="art" viewBox="0 0 500 300" aria-hidden="true">
+        <defs>
+          <radialGradient id="wood" cx="50%" cy="35%" r="80%"><stop offset="0" stop-color="#6e4728"/><stop offset=".6" stop-color="#432814"/><stop offset="1" stop-color="#1e120a"/></radialGradient>
+          <radialGradient id="mbk" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#9a3a2a"/><stop offset="1" stop-color="#5a1c14"/></radialGradient>
+          <pattern id="mpat" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M5 0L10 5 5 10 0 5Z" fill="none" stroke="#c4884e" stroke-width=".7" opacity=".6"/></pattern>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8cc4ee"/><stop offset="1" stop-color="#d7ecf7"/></linearGradient>
+          <filter id="msh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="2" dy="5" stdDeviation="4" flood-color="#000" flood-opacity=".45"/></filter>
+          <g id="mback"><rect width="96" height="72" rx="7" fill="url(#mbk)" stroke="#d9ae6c" stroke-width="2.5"/><rect x="2" y="2" width="92" height="68" rx="6" fill="url(#mpat)"/><circle cx="48" cy="36" r="13" fill="#5a1c14" stroke="#e2b46e" stroke-width="1.6"/><path d="M48 43c-7-5-10-8-10-12a4.6 4.6 0 0 1 10-1.5 4.6 4.6 0 0 1 10 1.5c0 4-3 7-10 12z" fill="#e8b96f"/></g>
+          <g id="mphoto"><rect width="96" height="72" rx="7" fill="#fbf6ec"/><rect x="5" y="5" width="86" height="62" rx="3" fill="url(#sky)"/><circle cx="72" cy="20" r="7" fill="#ffd64a"/><path d="M5 52q20-12 43-4t43-2v21H5z" fill="#5f9e45"/><path d="M22 52v-14l12-10 12 10v14z" fill="#f3e6cf"/><path d="M19 39l15-13 15 13" fill="none" stroke="#b33a2a" stroke-width="4" stroke-linejoin="round"/><rect x="30" y="44" width="7" height="8" fill="#7a4a2a"/><circle cx="62" cy="47" r="5" fill="#e88aa0"/><circle cx="70" cy="49" r="4" fill="#f2a6b8"/></g>
+        </defs>
+        <rect width="500" height="300" fill="url(#wood)"/>
+        <g filter="url(#msh)">
+          <use href="#mback" x="34" y="34"/><use href="#mback" x="144" y="30"/><use href="#mback" x="254" y="34"/><use href="#mback" x="364" y="30"/>
+          <use href="#mback" x="34" y="194"/><use href="#mback" x="364" y="194"/><use href="#mback" x="254" y="198"/>
+          <g transform="translate(96 160) rotate(-8)"><use href="#mphoto" x="-48" y="-36"/></g>
+          <g transform="translate(202 236) rotate(5)"><use href="#mphoto" x="-48" y="-36"/></g>
+          <g transform="translate(250 140) rotate(-3) scale(1.25)"><use href="#mback" x="-48" y="-36"/></g>
+        </g>
+        <g fill="none" stroke="#f0cd7f" stroke-width="3" opacity=".9"><rect x="45" y="121" width="100" height="78" rx="9" transform="rotate(-8 96 160)"/><rect x="151" y="197" width="100" height="78" rx="9" transform="rotate(5 202 236)"/></g>
+      </svg>
+      <div class="txt">
+        <h2>Memory</h2>
+        <p>Familienfotos umdrehen und Paare finden – mit 6, 10 oder allen 14 Bildern.</p>
         <span class="go">Spielen ›</span>
       </div>
     </a>
