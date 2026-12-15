@@ -7,7 +7,8 @@
 <title>Rommé</title>
 <meta name="claude:search" content="Rommé zum Spielen im Browser gegen ein bis drei Computer-Mitspieler. Man zieht Karten, legt Sätze und Reihen aus, legt an, tauscht Joker und sammelt möglichst wenige Minuspunkte. Grüner Spieltisch mit großen, gut lesbaren Karten, Tipp-Knopf und Punkteliste. Auch bekannt als Rummy oder Romme.">
 <style>
-:root{color-scheme:light dark;--felt:light-dark(#1f6d47,#133b28);--felt2:light-dark(#15553a,#0b2619);--gold:#ffc93c;--box:light-dark(#fff,#1c2a22);--boxink:light-dark(#18221c,#f1f5f2);--cw:clamp(50px,8.4vw,84px);--mw:clamp(36px,5.2vw,54px)}
+:root{color-scheme:light dark;--felt:#1f6d47;--felt2:#15553a;--box:#fff;--boxink:#18221c;--btn:#e6eee8;--line:#dde5df;--win:#1f6d47;--gold:#ffc93c;--cw:clamp(50px,8.4vw,84px);--mw:clamp(36px,5.2vw,54px)}
+@supports (color:light-dark(#000,#fff)){:root{--felt:light-dark(#1f6d47,#133b28);--felt2:light-dark(#15553a,#0b2619);--box:light-dark(#fff,#1c2a22);--boxink:light-dark(#18221c,#f1f5f2);--btn:light-dark(#e6eee8,#2b3d33);--line:light-dark(#dde5df,#33463b);--win:light-dark(#1f6d47,#9fe3b5)}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -38,7 +39,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold);outl
 .pile{border-radius:10px;cursor:pointer;text-align:center}
 .pile small{display:block;font-size:13px;font-weight:800;margin-top:3px;opacity:.9}
 .pile.glow .card{box-shadow:0 0 0 4px var(--gold),0 4px 10px rgba(0,0,0,.35)}
-.slot{width:var(--cw);aspect-ratio:5/7;border:2px dashed rgba(255,255,255,.4);border-radius:9px}
+.slot{width:var(--cw);height:calc(var(--cw)*1.4);border:2px dashed rgba(255,255,255,.4);border-radius:9px}
 #melds{display:flex;flex-wrap:wrap;gap:12px 14px;align-content:flex-start;min-height:100px}
 #melds .empty{opacity:.75;max-width:34em;padding-top:8px}
 .mw{display:flex;flex-direction:column;align-items:flex-start}
@@ -49,7 +50,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold);outl
 .meld.target{background:rgba(255,201,60,.22)}
 .meld.fresh{box-shadow:0 0 0 3px #8fd3ff}
 .meld.hint{box-shadow:0 0 0 4px var(--gold)}
-.card{width:var(--cw);aspect-ratio:5/7;flex:none;background:#fff;border-radius:9px;position:relative;color:#1b1b1b;font-weight:900;box-shadow:0 2px 6px rgba(0,0,0,.35);border:1px solid #d9d9d9;user-select:none;-webkit-user-select:none;cursor:pointer;transition:transform .15s}
+.card{width:var(--cw);height:calc(var(--cw)*1.4);flex:none;background:#fff;border-radius:9px;position:relative;color:#1b1b1b;font-weight:900;box-shadow:0 2px 6px rgba(0,0,0,.35);border:1px solid #d9d9d9;user-select:none;-webkit-user-select:none;cursor:pointer;transition:transform .15s}
 .card b{position:absolute;left:7%;top:3%;font-size:calc(var(--cw)*.36);line-height:1;letter-spacing:-1px}
 .card span{position:absolute;left:9%;top:calc(var(--cw)*.4);font-size:calc(var(--cw)*.3);line-height:1}
 .card em{position:absolute;right:8%;bottom:5%;font-size:calc(var(--cw)*.6);font-style:normal;line-height:1}
@@ -74,18 +75,18 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold);outl
 #info{font-size:15px;font-weight:800;opacity:.92;margin-left:auto}
 #info.ok{color:#bff5c6}#info.bad{color:#ffc2c2}
 #hand.mine{box-shadow:inset 0 0 0 4px var(--gold)}
-#hand{display:flex;flex-wrap:wrap;gap:6px;padding:20px 16px 14px;justify-content:center;background:rgba(0,0,0,.22);max-height:44dvh;overflow:auto}
-.dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px;z-index:5}
+#hand{display:flex;flex-wrap:wrap;gap:6px;padding:20px 16px 14px;justify-content:center;background:rgba(0,0,0,.22);max-height:44vh;max-height:44dvh;overflow:auto}
+.dlg{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px;z-index:5}
 .dlg[hidden]{display:none}
 .box{background:var(--box);color:var(--boxink);border-radius:18px;padding:22px 24px;max-width:560px;width:100%;max-height:92%;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 .box h2{margin:0 0 10px;font-size:28px;line-height:1.1}
-.box button{background:light-dark(#e6eee8,#2b3d33);color:inherit;margin:4px 6px 0 0}
+.box button{background:var(--btn);color:inherit;margin:4px 6px 0 0}
 .box button.go{background:var(--gold);color:#2a1d00}
 .box button.on{background:#1f6d47;color:#fff}
 .box table{width:100%;border-collapse:collapse;margin:10px 0}
-.box td,.box th{padding:8px;text-align:left;border-bottom:1px solid light-dark(#dde5df,#33463b)}
+.box td,.box th{padding:8px;text-align:left;border-bottom:1px solid var(--line)}
 .box td+td,.box th+th{text-align:right}
-.box tr.win td{font-weight:900;color:light-dark(#1f6d47,#9fe3b5)}
+.box tr.win td{font-weight:900;color:var(--win)}
 .box li{margin-bottom:6px}
 .seg{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
 @media(max-width:560px){body{overflow:auto}#app{height:auto;min-height:100%}#table{grid-template-columns:minmax(0,1fr);overflow:visible}#hand{max-height:none}#piles{flex-direction:row;justify-content:center;position:static}header{padding:6px 12px}}
@@ -567,8 +568,9 @@ function start(d){
     if(st.phase==='over')showScore();else if(st.phase==='ai')runTurns();
   }else{newGame(2,2);showRules()}
 }
-window.claude?.hot?.snapshot?.(()=>st);
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>st);
+if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data||{});
 }
 </script>
 </body>
