@@ -91,11 +91,13 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold);outl
 .seg{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
 @media(max-width:560px){body{overflow:auto}#app{height:auto;min-height:100%}#table{grid-template-columns:minmax(0,1fr);overflow:visible}#hand{max-height:none}#piles{flex-direction:row;justify-content:center;position:static}header{padding:6px 12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.opp.now .av,#msg.blink{animation-duration:2.4s}}
+.home{color:#fff;text-decoration:none;font-weight:800;min-height:44px;display:inline-flex;align-items:center;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.14)}.home:hover{background:rgba(255,255,255,.26)}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
+    <a class="home" href="/mutti/">‹ Spielecke</a>
     <h1>Rommé</h1><span id="round"></span>
     <button id="bSound" aria-pressed="true">Ton an</button><button id="bScore">Punkte</button><button id="bRules">Regeln</button><button id="bNew">Neues Spiel</button>
   </header>

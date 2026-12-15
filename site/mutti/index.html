@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Muttis Spielecke</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;min-height:100%;color:#f7ecdc;font:18px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:#24150c;background:radial-gradient(ellipse at 50% 0%,#6b4325 0%,#3a2213 45%,#1c0f07 100%)}
+main{max-width:1100px;margin:0 auto;padding:clamp(28px,6vw,72px) 20px 48px}
+h1{font-family:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-weight:700;font-size:clamp(38px,6vw,60px);line-height:1.05;margin:0;color:#f6cf8e;text-align:center}
+.sub{text-align:center;color:#e3cdb2;font-size:clamp(18px,2.2vw,21px);margin:12px 0 clamp(28px,5vw,52px)}
+.grid{display:flex;flex-wrap:wrap;gap:clamp(20px,3vw,36px);justify-content:center}
+a.tile{flex:1 1 380px;max-width:500px;display:flex;flex-direction:column;text-decoration:none;color:inherit;border-radius:26px;overflow:hidden;background:#2e1b0f;border:2px solid rgba(246,207,142,.35);box-shadow:0 18px 40px rgba(0,0,0,.45);transition:transform .2s,box-shadow .2s,border-color .2s}
+a.tile:hover,a.tile:focus-visible{transform:translateY(-6px);box-shadow:0 26px 50px rgba(0,0,0,.55);border-color:#f6cf8e;outline:none}
+a.tile:focus-visible{box-shadow:0 0 0 4px #f6cf8e,0 26px 50px rgba(0,0,0,.55)}
+.art{display:block;width:100%;height:auto}
+.txt{padding:20px 24px 24px;display:flex;flex-direction:column;gap:6px;flex:1}
+h2{font-family:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-size:34px;line-height:1.1;margin:0;color:#f6cf8e}
+.txt p{margin:0;color:#ead8c0}
+.go{align-self:flex-start;margin-top:12px;font-weight:800;font-size:19px;padding:10px 22px;border-radius:14px;background:linear-gradient(#f7d79e,#cf9350);color:#3a1a06}
+.romme .txt{background:linear-gradient(#1d5a3c,#123a27)}
+.sol .txt{background:linear-gradient(#5a1a25,#330c14)}
+@media(prefers-reduced-motion:reduce){a.tile{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Muttis Spielecke</h1>
+  <p class="sub">Zwei Spiele zum Entspannen – einfach antippen und losspielen.</p>
+  <div class="grid">
+    <a class="tile romme" href="/romme/">
+      <svg class="art" viewBox="0 0 500 300" aria-hidden="true">
+        <defs>
+          <radialGradient id="felt" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#2a8257"/><stop offset=".6" stop-color="#1b5e3e"/><stop offset="1" stop-color="#0f3523"/></radialGradient>
+          <linearGradient id="card" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ece8e0"/></linearGradient>
+          <pattern id="back" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#a8202c"/><rect width="6" height="12" fill="#86161f"/></pattern>
+          <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="3" dy="6" stdDeviation="5" flood-color="#000" flood-opacity=".4"/></filter>
+        </defs>
+        <rect width="500" height="300" fill="url(#felt)"/>
+        <g filter="url(#sh)">
+          <g transform="translate(70 90) rotate(-14)"><rect width="92" height="130" rx="9" fill="#fff"/><rect x="6" y="6" width="80" height="118" rx="5" fill="url(#back)"/></g>
+          <g transform="translate(90 80) rotate(-6)"><rect width="92" height="130" rx="9" fill="#fff"/><rect x="6" y="6" width="80" height="118" rx="5" fill="url(#back)"/></g>
+        </g>
+        <g filter="url(#sh)" font-family="Georgia,serif" font-weight="700">
+          <g transform="translate(222 150) rotate(-22)"><rect x="-50" y="-140" width="100" height="140" rx="10" fill="url(#card)" stroke="#d8d2c8"/><text x="-40" y="-108" font-size="30" fill="#c8102e">7</text><text x="-40" y="-82" font-size="24" fill="#c8102e">♥</text><text x="0" y="-30" font-size="56" fill="#c8102e" text-anchor="middle">♥</text></g>
+          <g transform="translate(262 150) rotate(-7)"><rect x="-50" y="-140" width="100" height="140" rx="10" fill="url(#card)" stroke="#d8d2c8"/><text x="-40" y="-108" font-size="30" fill="#c8102e">8</text><text x="-40" y="-82" font-size="24" fill="#c8102e">♥</text><text x="0" y="-30" font-size="56" fill="#c8102e" text-anchor="middle">♥</text></g>
+          <g transform="translate(302 150) rotate(8)"><rect x="-50" y="-140" width="100" height="140" rx="10" fill="url(#card)" stroke="#d8d2c8"/><text x="-40" y="-108" font-size="30" fill="#c8102e">★</text><text x="-42" y="-84" font-size="15" fill="#555">9♥</text><text x="-18" y="-28" font-size="48" fill="#d4a017" text-anchor="middle">★</text></g>
+          <g transform="translate(342 150) rotate(23)"><rect x="-50" y="-140" width="100" height="140" rx="10" fill="url(#card)" stroke="#d8d2c8"/><text x="-40" y="-108" font-size="30" fill="#c8102e">10</text><text x="-40" y="-82" font-size="24" fill="#c8102e">♥</text><text x="0" y="-30" font-size="56" fill="#c8102e" text-anchor="middle">♥</text></g>
+        </g>
+        <g filter="url(#sh)" font-family="Georgia,serif" font-weight="700">
+          <g transform="translate(330 196) rotate(-4)"><rect width="64" height="90" rx="7" fill="url(#card)" stroke="#d8d2c8"/><text x="7" y="25" font-size="22" fill="#1b1b1b">D</text><text x="7" y="44" font-size="18" fill="#1b1b1b">♠</text><text x="44" y="80" font-size="30" fill="#1b1b1b" text-anchor="middle">♠</text></g>
+          <g transform="translate(392 192) rotate(5)"><rect width="64" height="90" rx="7" fill="url(#card)" stroke="#d8d2c8"/><text x="7" y="25" font-size="22" fill="#c8102e">D</text><text x="7" y="44" font-size="18" fill="#c8102e">♦</text><text x="44" y="80" font-size="30" fill="#c8102e" text-anchor="middle">♦</text></g>
+        </g>
+      </svg>
+      <div class="txt">
+        <h2>Rommé</h2>
+        <p>Karten ziehen, Sätze und Reihen auslegen, anlegen und Joker tauschen – gegen Erna, Heinz und Gisela.</p>
+        <span class="go">Spielen ›</span>
+      </div>
+    </a>
+    <a class="tile sol" href="/solitaer/">
+      <svg class="art" viewBox="0 0 500 300" aria-hidden="true">
+        <defs>
+          <radialGradient id="velvet" cx="45%" cy="45%" r="75%"><stop offset="0" stop-color="#7a2431"/><stop offset=".55" stop-color="#46121c"/><stop offset="1" stop-color="#22070c"/></radialGradient>
+          <radialGradient id="rim" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ffe3b0"/><stop offset=".35" stop-color="#c98a4b"/><stop offset=".75" stop-color="#6b3e1a"/><stop offset="1" stop-color="#2e170a"/></radialGradient>
+          <radialGradient id="face" cx="38%" cy="32%" r="85%"><stop offset="0" stop-color="#f6d29a"/><stop offset=".3" stop-color="#d39a58"/><stop offset=".65" stop-color="#a46a34"/><stop offset="1" stop-color="#5e3616"/></radialGradient>
+          <radialGradient id="hole" cx="62%" cy="66%" r="72%"><stop offset="0" stop-color="#f0c98c"/><stop offset=".4" stop-color="#b47a40"/><stop offset="1" stop-color="#2e170a"/></radialGradient>
+          <radialGradient id="spec"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+          <radialGradient id="m0" cx="60%" cy="66%" r="70%"><stop offset="0" stop-color="#f6b8c0"/><stop offset=".45" stop-color="#c4162c"/><stop offset="1" stop-color="#3d0610"/></radialGradient>
+          <radialGradient id="m1" cx="60%" cy="66%" r="70%"><stop offset="0" stop-color="#b9caf7"/><stop offset=".45" stop-color="#1f4fd6"/><stop offset="1" stop-color="#091848"/></radialGradient>
+          <radialGradient id="m2" cx="60%" cy="66%" r="70%"><stop offset="0" stop-color="#b3ecd1"/><stop offset=".45" stop-color="#0f9a5c"/><stop offset="1" stop-color="#03301c"/></radialGradient>
+          <radialGradient id="m3" cx="60%" cy="66%" r="70%"><stop offset="0" stop-color="#fbe0b0"/><stop offset=".45" stop-color="#e8900f"/><stop offset="1" stop-color="#4a2c04"/></radialGradient>
+          <radialGradient id="m4" cx="60%" cy="66%" r="70%"><stop offset="0" stop-color="#b5ecf2"/><stop offset=".45" stop-color="#12aabd"/><stop offset="1" stop-color="#05363c"/></radialGradient>
+          <radialGradient id="m5" cx="60%" cy="66%" r="70%"><stop offset="0" stop-color="#d9c4f5"/><stop offset=".45" stop-color="#7c3fd0"/><stop offset="1" stop-color="#251343"/></radialGradient>
+          <g id="mb"><ellipse cx="2.5" cy="4" rx="12" ry="10" fill="#1a0802" opacity=".45"/><circle r="11" fill="inherit"/><ellipse cx="-4" cy="-4.5" rx="4.8" ry="3" fill="url(#spec)" transform="rotate(-40 -4 -4.5)"/><circle cx="-5" cy="-6" r="1.3" fill="#fff"/></g>
+        </defs>
+        <rect width="500" height="300" fill="url(#velvet)"/>
+        <circle cx="254" cy="156" r="138" fill="#0d0305" opacity=".5"/>
+        <circle cx="250" cy="150" r="136" fill="url(#rim)"/>
+        <circle cx="250" cy="150" r="128" fill="#2a1407"/>
+        <circle cx="250" cy="150" r="108" fill="url(#face)"/>
+        <circle cx="250" cy="150" r="108" fill="none" stroke="#e7b77a" stroke-width="2.5"/>
+        <g id="pegs"></g>
+      </svg>
+      <div class="txt">
+        <h2>Solitär</h2>
+        <p>Das Steckspiel mit Glaskugeln auf dem Bronzebrett: springen, bis nur noch eine Kugel übrig ist.</p>
+        <span class="go">Spielen ›</span>
+      </div>
+    </a>
+  </div>
+</main>
+<script>
+{
+const g=document.getElementById('pegs'),NS='http://www.w3.org/2000/svg',S=26,cols=[0,1,2,3,4,5];let k=0;
+for(let r=0;r<7;r++)for(let c=0;c<7;c++){
+  if(!((r>=2&&r<=4)||(c>=2&&c<=4)))continue;
+  const x=250+(c-3)*S,y=150+(r-3)*S;
+  const h=document.createElementNS(NS,'circle');h.setAttribute('cx',x);h.setAttribute('cy',y);h.setAttribute('r',9);h.setAttribute('fill','url(#hole)');g.appendChild(h);
+  if(r===3&&c===3)continue;
+  if((r*7+c)%5===1&&k<6){k++;continue}
+  const u=document.createElementNS(NS,'use');u.setAttribute('href','#mb');u.setAttribute('fill','url(#m'+cols[(r*3+c*5)%6]+')');u.setAttribute('transform','translate('+x+' '+y+')');g.appendChild(u);
+}
+}
+</script>
+</body>
+</html>
