@@ -7,13 +7,13 @@
 <title>Rommé</title>
 <meta name="claude:search" content="Rommé zum Spielen im Browser gegen ein bis drei Computer-Mitspieler. Man zieht Karten, legt Sätze und Reihen aus, legt an, tauscht Joker und sammelt möglichst wenige Minuspunkte. Grüner Spieltisch mit großen, gut lesbaren Karten, Tipp-Knopf und Punkteliste. Auch bekannt als Rummy oder Romme.">
 <style>
-:root{color-scheme:light dark;--felt:#1f6d47;--felt2:#15553a;--box:#fff;--boxink:#18221c;--btn:#e6eee8;--line:#dde5df;--win:#1f6d47;--gold:#ffc93c;--cw:clamp(50px,8.4vw,84px);--mw:clamp(36px,5.2vw,54px)}
+:root{color-scheme:light dark;--felt:#1f6d47;--felt2:#15553a;--box:#fff;--boxink:#18221c;--btn:#e6eee8;--line:#dde5df;--win:#1f6d47;--gold:#ffc93c;--cw:clamp(44px,min(8.4vw,9.5vh),84px);--mw:clamp(32px,min(5.2vw,6.4vh),54px)}
 @supports (color:light-dark(#000,#fff)){:root{--felt:light-dark(#1f6d47,#133b28);--felt2:light-dark(#15553a,#0b2619);--box:light-dark(#fff,#1c2a22);--boxink:light-dark(#18221c,#f1f5f2);--btn:light-dark(#e6eee8,#2b3d33);--line:light-dark(#dde5df,#33463b);--win:light-dark(#1f6d47,#9fe3b5)}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:radial-gradient(ellipse at 50% 35%,var(--felt),var(--felt2));background-color:var(--felt2);color:#fff;font:17px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;overflow:hidden}
-#app{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;max-width:1240px;margin:0 auto}
+body{margin:0;background:radial-gradient(ellipse at 50% 35%,var(--felt),var(--felt2));background-color:var(--felt2);color:#fff;font:17px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;overflow-x:hidden;overflow-y:auto}
+#app{height:100%;display:grid;grid-template-rows:auto auto minmax(calc(var(--cw)*1.4 + 40px),1fr) auto auto;max-width:1240px;margin:0 auto}
 header{display:flex;align-items:center;gap:8px;padding:8px 16px;flex-wrap:wrap}
 h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:900}
 #round{margin-right:auto;font-weight:800;opacity:.85;padding-left:6px}
@@ -35,7 +35,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold);outl
 .fan span{margin-left:8px}
 .tag{font-size:13px;background:var(--gold);color:#2a1d00;border-radius:8px;padding:1px 8px;margin-left:4px;font-weight:800}
 #table{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;padding:8px 16px;overflow:auto;align-items:start}
-#piles{display:flex;flex-direction:column;gap:12px;align-items:center;position:sticky;top:0}
+#piles{display:flex;flex-direction:row;gap:12px;align-items:flex-start;position:sticky;top:0}
 .pile{border-radius:10px;cursor:pointer;text-align:center}
 .pile small{display:block;font-size:13px;font-weight:800;margin-top:3px;opacity:.9}
 .pile.glow .card{box-shadow:0 0 0 4px var(--gold),0 4px 10px rgba(0,0,0,.35)}
@@ -65,7 +65,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold);outl
 #status{padding:6px 16px 2px}
 #msg{font-size:clamp(17px,2.3vw,21px);font-weight:800;min-height:1.4em}
 #msg.mine{display:inline-block;background:var(--gold);color:#2a1d00;padding:4px 14px;border-radius:12px}
-#msg.blink{font-size:clamp(19px,2.8vw,28px);animation:blink 1.1s ease-in-out infinite}
+#msg.blink{font-size:clamp(19px,min(2.8vw,4.4vh),28px);animation:blink 1.1s ease-in-out infinite}
 @keyframes blink{50%{background:#fff;box-shadow:0 0 0 6px rgba(255,201,60,.6)}}
 #who{display:flex;justify-content:center;padding:0 16px}
 #who span{font-weight:900;font-size:15px;padding:3px 14px;border-radius:10px 10px 0 0;background:rgba(0,0,0,.3)}
@@ -89,6 +89,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold);outl
 .box tr.win td{font-weight:900;color:var(--win)}
 .box li{margin-bottom:6px}
 .seg{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
+@media(max-height:650px){header{padding:4px 16px}h1{font-size:28px}#opps{padding-bottom:4px}#status{padding-top:4px}#bar{padding-block:4px}#hand{padding-top:16px}}
 @media(max-width:560px){body{overflow:auto}#app{height:auto;min-height:100%}#table{grid-template-columns:minmax(0,1fr);overflow:visible}#hand{max-height:none}#piles{flex-direction:row;justify-content:center;position:static}header{padding:6px 12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.opp.now .av,#msg.blink{animation-duration:2.4s}}
 .home{color:#fff;text-decoration:none;font-weight:800;min-height:44px;display:inline-flex;align-items:center;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.14)}.home:hover{background:rgba(255,255,255,.26)}
