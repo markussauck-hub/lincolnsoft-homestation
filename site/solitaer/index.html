@@ -67,6 +67,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <radialGradient id="gEdge" cx="50%" cy="50%" r="50%"><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset=".9" stop-color="#000" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
       <radialGradient id="gGlow"><stop offset=".45" stop-color="#ffd890" stop-opacity=".95"/><stop offset=".75" stop-color="#ffc46a" stop-opacity=".45"/><stop offset="1" stop-color="#ffc46a" stop-opacity="0"/></radialGradient>
       <clipPath id="cMarble"><circle r="33"/></clipPath>
+      <radialGradient id="gEdgeG" cx="50%" cy="50%" r="50%"><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset=".96" stop-color="#000" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>
+      <linearGradient id="gLight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3dc" stop-opacity=".05"/><stop offset=".55" stop-color="#fbe2b4" stop-opacity=".2"/><stop offset="1" stop-color="#ffe9c2" stop-opacity=".55"/></linearGradient>
+      <filter id="fSoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation=".35"/></filter>
       <g id="gems"></g>
     </defs>
     <g id="base"></g>
@@ -256,31 +259,108 @@ function renderAll(){setView();renderBase();renderHoles();for(const m of M)if(!m
 
 /* Zeichnen: Kugeln */
 let M=[];
+/* Murmeln im Stil der 50er/60er: aus einem Startwert wird eine Murmel gewürfelt.
+   Sorten: Katzenauge in klarem Glas, getöntes Glas mit Bändern, Milchglas mit Schliere,
+   deckend einfarbig, Spirale. Erwartet el(tag, attrs, parent), shade(hex, f), R und <defs>. */
+const VANE=['#f07a1a','#f5c518','#1f5fd0','#4fb3e8','#22a04a','#d8282a','#f4f4ee','#19b5a8','#f29b1d'];
+const TINT=['#cfeae2','#cfeae2','#cfeae2','#7fd6d0','#3fae5a','#3a6fd8','#e39a26','#e8cf3a','#9cc8f0'];
+const SOLID=['#c8321e','#1d1b1c','#d65a9a','#2a4fb0','#e8e4d8','#9ac83a','#6b3a8a'];
+function rng(seed){let a=seed>>>0;return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const _gcache={};
+function defsEl(){return document.querySelector('#board defs')}
+function gradRadial(id,stops,attrs){
+  if(_gcache[id])return 'url(#'+id+')';
+  const g=el('radialGradient',Object.assign({id},attrs||{}),defsEl());
+  stops.forEach(s=>el('stop',{offset:s[0],'stop-color':s[1],'stop-opacity':s[2]==null?1:s[2]},g));
+  _gcache[id]=1;return 'url(#'+id+')';
+}
+function marbleSpec(seed){
+  const r=rng(seed*2654435761+17),pick=a=>a[Math.floor(r()*a.length)];
+  const x=r();
+  const s={axis:r()*360,twist:(r()-.5)*100,tilt:.55+r()*.4};
+  if(x<.45){s.type='cat';s.tint=TINT[0];const n=3+(r()<.5?1:0);s.vanes=[];const cols=VANE.slice().sort(()=>r()-.5);
+    for(let i=0;i<n;i++)s.vanes.push({phi:i*360/n+r()*25,w:34+r()*30,c:cols[i%cols.length]})}
+  else if(x<.68){s.type='tint';s.tint=pick(TINT.slice(3));const vc=r()<.5?'#f4f4ee':shade(s.tint,.55);s.vanes=[];const n=2+(r()<.5?1:0);
+    for(let i=0;i<n;i++)s.vanes.push({phi:i*360/n+r()*30,w:26+r()*26,c:i===0&&r()<.4?pick(VANE):vc})}
+  else if(x<.8){s.type='milk';s.base=r()<.7?'#f1eee6':'#cfe6f4';s.c=pick(['#d8282a','#f07a1a','#1f5fd0','#22a04a']);s.c2=r()<.5?pick(VANE):null}
+  else if(x<.91){s.type='solid';s.base=pick(SOLID);s.matte=s.base==='#d65a9a'||r()<.25}
+  else{s.type='spiral';s.tint='#e6f1f6';s.c=pick(['#1f5fd0','#d8282a','#22a04a','#f07a1a']);s.n=5+Math.floor(r()*4)}
+  return s;
+}
+/* Band von Pol zu Pol auf der Kugel (Längengrad phi, Breite w, Drehung twist) */
+function bandPath(phi,w,twist,rr){
+  const a=[],b=[];
+  for(let t=-90;t<=90;t+=10){
+    const tr=t*Math.PI/180,ct=Math.cos(tr),st=Math.sin(tr),tw=twist*t/90;
+    const p1=(phi-w/2+tw)*Math.PI/180,p2=(phi+w/2+tw)*Math.PI/180;
+    a.push((rr*Math.sin(p1)*ct).toFixed(1)+','+(rr*st).toFixed(1));
+    b.unshift((rr*Math.sin(p2)*ct).toFixed(1)+','+(rr*st).toFixed(1));
+  }
+  return 'M'+a.join(' L')+' L'+b.join(' L')+'Z';
+}
+function highlights(g,clear){
+  el('path',{d:'M-25,-6 A26,26 0 0 1 -6,-25 A6,6 0 0 1 -3,-17 A19,19 0 0 0 -17,-3 A6,6 0 0 1 -25,-6Z',fill:'url(#gSpec)',opacity:clear?.9:.75},g);
+  el('ellipse',{cx:-14,cy:-16,rx:5.5,ry:3.2,fill:'#fff',transform:'rotate(-40 -14 -16)'},g);
+  el('path',{d:'M8,29 A30,30 0 0 0 29,8',fill:'none',stroke:'#fff','stroke-width':2,'stroke-linecap':'round',opacity:clear?.45:.25},g);
+}
+function drawMarble(g,spec){
+  const s=spec;
+  if(s.type==='solid'||s.type==='milk'){
+    const b=s.base;
+    el('circle',{r:R,fill:gradRadial('gs'+b.slice(1),[[0,shade(b,.55)],[.35,shade(b,.15)],[.8,b],[1,shade(b,-.55)]],{cx:'38%',cy:'34%',r:'72%'})},g);
+    if(s.type==='milk'){
+      const sw=el('g',{'clip-path':'url(#cMarble)',transform:'rotate('+s.axis+')',filter:'url(#fSoft)'},g);
+      el('path',{d:'M-30,-4 C-16,-22 2,-6 10,-16 C18,-26 30,-10 34,0 C22,-4 16,12 2,6 C-10,0 -18,18 -32,10Z',fill:s.c,opacity:.85},sw);
+      if(s.c2)el('path',{d:'M-20,16 C-6,6 8,22 26,12 C14,24 -4,28 -20,16Z',fill:s.c2,opacity:.75},sw);
+      el('circle',{r:R,fill:gradRadial('gMilkFade',[[0,'#fff',0],[.75,'#fff',.15],[1,'#fff',.35]])},g);
+    }
+    if(!s.matte)highlights(g,false);
+    else el('ellipse',{cx:-10,cy:-12,rx:13,ry:9,fill:'#fff',opacity:.22,transform:'rotate(-40 -10 -12)'},g);
+    el('circle',{r:R,fill:'url(#gEdgeG)'},g);
+    return;
+  }
+  // Glas
+  const t=s.tint,id=t.slice(1);
+  const k=s.type==='tint'?1:0;
+  el('circle',{r:R,fill:'#fffaf0',opacity:.22},g);
+  el('circle',{r:R,fill:'url(#gLight)'},g);
+  el('circle',{r:R,fill:gradRadial('gt'+k+id,[[0,t,k?.28:.06],[.55,t,k?.38:.12],[.8,t,k?.55:.3],[.94,shade(t,-.2),k?.8:.6],[1,shade(t,-.5),.9]],{cx:'46%',cy:'44%',r:'56%'})},g);
+  const inner=el('g',{'clip-path':'url(#cMarble)'},g);
+  const rot=el('g',{transform:'rotate('+s.axis+') scale(1 1)'},inner);
+  let main=t;
+  if(s.type==='spiral'){
+    for(let i=0;i<s.n;i++){const ph=i*360/s.n;const front=Math.cos(ph*Math.PI/180)>0;
+      el('path',{d:bandPath(ph,180/s.n*.8,160,R*.97),fill:i%2?'#f4f4ee':s.c,opacity:front?.9:.35},rot)}
+    main=s.c;
+  }else{
+    const vs=s.vanes.map(v=>({v,z:Math.cos((v.phi)*Math.PI/180)})).sort((a,b)=>a.z-b.z);
+    const soft=el('g',{filter:'url(#fSoft)'},rot);
+    for(const o of vs){const v=o.v,front=o.z>0;
+      el('path',{d:bandPath(v.phi,v.w,s.twist,R*.86),fill:front?v.c:shade(v.c,-.12),opacity:front?.95:.7},soft);
+      if(front)el('path',{d:bandPath(v.phi-v.w*.3,v.w*.22,s.twist,R*.86),fill:'#fff',opacity:.25},soft);
+    }
+    main=vs[vs.length-1].v.c;
+  }
+  el('circle',{cx:9,cy:11,r:20,fill:gradRadial('gf'+main.slice(1),[[0,shade(main,.75),.6],[.5,shade(main,.45),.25],[1,main,0]])},g);
+  el('circle',{r:R,fill:'url(#gEdgeG)'},g);
+  highlights(g,true);
+  el('ellipse',{cx:17,cy:20,rx:3.2,ry:1.8,fill:'#fff',opacity:.55,transform:'rotate(-45 17 20)'},g);
+  el('circle',{r:R-.6,fill:'none',stroke:'rgba(255,255,255,.25)','stroke-width':1.2},g);
+  s.main=main;
+}
+function causticColor(spec){return spec.type==='solid'||spec.type==='milk'?null:(spec.main||spec.tint)}
 function marbleEl(id){
   const c=st.cols[id],g=el('g',{class:'m','data-id':id});
   const sh=el('ellipse',{fill:'url(#gShadow)'});
-  const body=el('g',{},g);
-  el('circle',{r:R,fill:'url(#gm'+c.c+')'},body);
-  const sw=el('g',{'clip-path':'url(#cMarble)',transform:'rotate('+c.r+')'},body);
-  const col=GLASS[c.c][1];
-  if(c.k){
-    el('path',{d:'M-34,6 C-14,-22 8,28 34,-6',fill:'none',stroke:shade(col,.55),'stroke-width':7,opacity:.55},sw);
-    el('path',{d:'M-30,16 C-8,-4 12,30 32,8',fill:'none',stroke:shade(col,-.5),'stroke-width':4,opacity:.5},sw);
-  }else{
-    el('path',{d:'M0,-34 C10,-10 -10,10 0,34 C14,10 -6,-12 6,-34 Z',fill:shade(col,.6),opacity:.6},sw);
-    el('path',{d:'M-30,-6 C-10,0 10,-4 30,4',fill:'none',stroke:shade(col,.4),'stroke-width':3,opacity:.45},sw);
-  }
-  el('circle',{r:R,fill:'url(#gEdge)'},body);
-  el('ellipse',{cx:9,cy:15,rx:12,ry:7,fill:shade(col,.8),opacity:.55,transform:'rotate(-30 9 15)'},body);
-  el('ellipse',{cx:-11,cy:-13,rx:14,ry:9,fill:'url(#gSpec)',transform:'rotate(-40 -11 -13)'},body);
-  el('circle',{cx:-15,cy:-17,r:3.6,fill:'#fff',opacity:.95},body);
-  el('circle',{r:R,fill:'none',stroke:'rgba(255,255,255,.18)','stroke-width':1.2},body);
-  return {g,sh,x:0,y:0,s:1,l:0,z:0};
+  const body=el('g',{},g),spec=marbleSpec(c.c*7919+c.r*31+c.k+1);
+  drawMarble(body,spec);
+  const cc=causticColor(spec),ca=el('ellipse',{fill:cc||'none',opacity:cc?.35:0,filter:'url(#fSoft)'});
+  return {g,sh,ca,cc,x:0,y:0,s:1,l:0,z:0};
 }
 function buildMarbles(){
   buildHoles();
   const g=$('#marbles'),sg=$('#shadows');g.innerHTML='';sg.innerHTML='';M=[];
-  for(let id=0;id<st.cols.length;id++){const m=marbleEl(id);M.push(m);g.appendChild(m.g);sg.appendChild(m.sh)}
+  for(let id=0;id<st.cols.length;id++){const m=marbleEl(id);M.push(m);g.appendChild(m.g);sg.appendChild(m.sh);sg.appendChild(m.ca)}
   renderAll();
 }
 function capPos(k){const a=(200+k*5.6)*Math.PI/180;return {x:500+Math.cos(a)*416,y:500+Math.sin(a)*416,s:.62}}
@@ -292,6 +372,8 @@ function draw(m){
   m.sh.setAttribute('cx',n1(q.X+(6+m.l*.3)*q.f));m.sh.setAttribute('cy',n1(q.Y+(5+m.l*.2)*q.f*sph));
   m.sh.setAttribute('rx',n1((R+3)*q.f*m.s*sc));m.sh.setAttribute('ry',n1((R+3)*q.f*m.s*sc*Math.max(sph,.3)));
   m.sh.setAttribute('opacity',Math.max(.2,1-m.l/110).toFixed(2));
+  if(m.cc){m.ca.setAttribute('cx',n1(q.X+(9+m.l*.3)*q.f*m.s));m.ca.setAttribute('cy',n1(q.Y+(9+m.l*.2)*q.f*m.s*sph));
+    m.ca.setAttribute('rx',n1(13*q.f*m.s));m.ca.setAttribute('ry',n1(9*q.f*m.s*Math.max(sph,.3)));m.ca.setAttribute('opacity',(.35*Math.max(0,1-m.l/60)).toFixed(2))}
   m.z=q.Y+m.l*4;reqSort();
 }
 function place(m,x,y,s,lift){m.x=x;m.y=y;m.s=s;m.l=lift||0;draw(m)}
@@ -463,7 +545,7 @@ svg.addEventListener('pointermove',e=>{
   if(m.anim){cancelAnimationFrame(m.anim);m.anim=0}if(m.safety){clearTimeout(m.safety);m.safety=0}
   const f=proj(m.x,m.y,0).f;m.dragging=true;
   m.g.setAttribute('transform','translate('+n1(p.x)+' '+n1(p.y)+') scale('+(f*1.15).toFixed(3)+')');
-  m.sh.setAttribute('opacity',0);m.z=1e9;reqSort();
+  m.sh.setAttribute('opacity',0);m.ca.setAttribute('opacity',0);m.z=1e9;reqSort();
 });
 function endDrag(e){
   if(turn){const t=turn;turn=null;if(t.moved)saveView();else if(sel>=0){sel=-1;hintMove=null;layout(true)}return}
