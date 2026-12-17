@@ -41,7 +41,7 @@ lincolnsoft.de {
 	# Muttis Spielecke: /Mutti, /MUTTI … in jeder Schreibweise auf /mutti/ leiten
 	@mutti {
 		path_regexp ^/(?i:mutti)/?$
-		not path /mutti/
+		not path_regexp ^/mutti/$
 	}
 	redir @mutti /mutti/ permanent
 
