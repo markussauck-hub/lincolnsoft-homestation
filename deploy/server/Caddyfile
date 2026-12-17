@@ -38,6 +38,13 @@ lincolnsoft.de {
 	# Kontaktformular + Aufrufzähler (Container "api", deploy/kontakt/kontakt.py)
 	reverse_proxy /api/* api:8080
 
+	# Muttis Spielecke: /Mutti, /MUTTI … in jeder Schreibweise auf /mutti/ leiten
+	@mutti {
+		path_regexp ^/(?i:mutti)/?$
+		not path /mutti/
+	}
+	redir @mutti /mutti/ permanent
+
 	root * /srv/site
 	file_server
 }
