@@ -1251,9 +1251,11 @@ function suggestKind(cards, hand) {
 }
 $('newlist').addEventListener('click', e => {
   const b = e.currentTarget;
-  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Serie wirklich abschließen?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Neue Serie'; }, 3000); return; }
+  clearTimeout(b._t);
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Serie wirklich abbrechen?'; b._t = setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Neue Serie'; }, 5000); return; }
   b.dataset.sure = ''; b.textContent = 'Neue Serie';
-  startSeries(); renderList(); render();
+  // laufendes Spiel verwerfen, Serie archivieren (falls schon Spiele drin) und neu geben
+  startSeries(); G.serEnd = false; G.lastOpen = false; newGame(); renderList(); render();
 });
 const bindOpt = (id, key, isBool) => {
   const el = $(id);
