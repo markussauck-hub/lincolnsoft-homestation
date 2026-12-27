@@ -21,7 +21,7 @@ button:hover:not(:disabled){background:#322d33;border-color:var(--gold)}button:d
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .haupt{background:var(--blut);border-color:#e0676c;font-weight:600}.haupt:hover:not(:disabled){background:#cb2f39}
 #app{display:grid;grid-template-columns:minmax(0,1fr) 312px;height:100dvh}
-#ecke,#schnell,#name,#b-gerade{transition:opacity .3s}.film #ecke,.film #schnell,.film #name,.film #b-gerade{opacity:0;pointer-events:none}#feld{position:relative;min-width:0;min-height:0;overflow:hidden}#leinwand{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ecke,#name,#b-gerade{transition:opacity .3s}.film #ecke,.film #name,.film #b-gerade{opacity:0;pointer-events:none}#feld{position:relative;min-width:0;min-height:0;overflow:hidden}#leinwand{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #seite{display:flex;flex-direction:column;gap:12px;padding:16px;background:var(--platte);border-left:1px solid var(--messing);min-height:0}
 .spieler{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;background:var(--platte2);border-left:4px solid var(--farbe);border-radius:2px;opacity:.75;transition:opacity .2s}
 .spieler.dran{opacity:1;box-shadow:inset 0 0 0 1px var(--farbe)}
@@ -36,9 +36,10 @@ button:hover:not(:disabled){background:#322d33;border-color:var(--gold)}button:d
 #knoepfe{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #ecke{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:8px;align-items:center;pointer-events:none}#ecke>*{pointer-events:auto}#ecke button{background:#17161dd9;padding:8px 13px}#ecke .luft{flex:1;pointer-events:none}
 #b-gerade{position:absolute;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 52px);background:#17161dd9;padding:8px 13px}
-#schnell{position:absolute;left:12px;top:calc(max(12px,env(safe-area-inset-top)) + 52px);display:flex;gap:6px}#schnell[hidden]{display:none}
-#schnell button{display:flex;align-items:center;gap:6px;padding:0 9px;height:36px;font-size:15px;background:#17161dd9;color:var(--leise)}#schnell button::before{content:"";width:9px;height:9px;border-radius:50%;border:1px solid var(--leise)}#schnell [aria-checked=true]{color:var(--text)}#schnell [aria-checked=true]::before{background:#e0676c;border-color:#e0676c}#schnell button::after{display:none}
-#hinweis{position:absolute;left:50%;top:112px;transform:translateX(-50%);max-width:calc(100% - 24px);padding:8px 18px;background:#17161deb;border:1px solid var(--messing);border-radius:3px;text-align:center;font-size:19px;opacity:0;transition:opacity .25s;pointer-events:none}#hinweis.da{opacity:1}
+#schnell{display:flex;gap:6px}#schnell[hidden]{display:none}#schnell button{display:flex;align-items:center;gap:7px;color:var(--leise)}#schnell svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#schnell [aria-checked=true]{color:var(--text)}#schnell [aria-checked=true] svg{color:#ff8a86}#schnell .strich{stroke-width:2.4}#schnell [aria-checked=true] .strich{display:none}
+@media (max-width:860px){#ecke .lang{display:none}#ecke #schnell button{padding:0;width:44px;justify-content:center}}
+#hinweis{position:absolute;left:50%;top:70px;transform:translateX(-50%);max-width:calc(100% - 24px);padding:8px 18px;background:#17161deb;border:1px solid var(--messing);border-radius:3px;text-align:center;font-size:19px;opacity:0;transition:opacity .25s;pointer-events:none}#hinweis.da{opacity:1}
 #name{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);padding:4px 14px;background:#17161dd9;border-radius:3px;color:var(--leise);white-space:nowrap;pointer-events:none}#name b{color:var(--text);font-weight:600}
 #frage{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:10px;align-items:center;width:max-content;max-width:calc(100% - 24px);padding:10px 14px;background:var(--platte);border:1px solid var(--gold);border-radius:3px;z-index:2}
 .schleier{position:fixed;inset:0;z-index:5;overflow:auto;display:grid;place-items:center;padding:20px 14px;background:radial-gradient(ellipse at 50% 40%,#0d0d1399,#0d0d13ee)}
@@ -68,8 +69,7 @@ label{display:grid;gap:5px}input{width:100%;min-height:46px;padding:8px 12px;bac
 <div id="app">
   <main id="feld">
     <canvas id="leinwand" aria-label="Schachbrett"></canvas>
-    <div id="ecke"><button id="b-menue">Menü</button><span class="luft"></span><button id="b-ansicht"></button><button id="b-ton"></button></div>
-    <div id="schnell"></div>
+    <div id="ecke"><button id="b-menue">Menü</button><div id="schnell"></div><span class="luft"></span><button id="b-ansicht"></button><button id="b-ton"></button></div>
     <button id="b-gerade" hidden>Ansicht zurücksetzen</button>
     <div id="hinweis" role="status"></div><div id="name" hidden></div><div id="frage" hidden></div>
   </main>
@@ -82,6 +82,6 @@ label{display:grid;gap:5px}input{width:100%;min-height:46px;padding:8px 12px;bac
 </div>
 <div class="schleier" id="schleier" hidden><div class="tafel" id="tafel" role="dialog" aria-modal="true"></div></div>
 <div class="schleier" id="laden"><div class="mitte" style="background:none;width:auto;text-align:center"><h1 style="font-size:60px;color:var(--gold);margin-bottom:18px">Ordensschach</h1><div style="margin:auto"><i></i></div><p id="ladetext" style="margin-top:12px;color:var(--leise)">Armeen rücken an …</p></div></div>
-<script type="module" src="spiel.js?my6hzxr0"></script>
+<script type="module" src="spiel.js?my6iedw7"></script>
 </body>
 </html>
