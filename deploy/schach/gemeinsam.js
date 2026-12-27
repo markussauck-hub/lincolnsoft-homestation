@@ -7,5 +7,7 @@ export const zeitGueltig = z => Array.isArray(z) && ZEITEN.some(x => x && x[0] =
 export const neueUhr = z => z && { w: z[0] * 6e4, s: z[0] * 6e4 };
 // Die Uhren laufen erst, wenn beide einmal gezogen haben
 export const uhrLaeuft = (zeit, zuege, ende) => !!zeit && !ende && zuege.length >= 2;
+// Nach einem Schlag steht die Uhr, bis der Spieler am Zug die Kampfszene gesehen hat, höchstens so viele ms
+export const SZENE_MAX = 10000;
 // Zeit abgelaufen: Der Gegner gewinnt, außer er hat nur noch den König
 export function zeitEnde(st, farbe) { const g = farbe === 'w' ? 8 : 0; let reicht = false; for (let f = 0; f < 120; f++) if (!(f & 0x88)) { const p = st.brett[f]; if (p && (p & 8) === g && (p & 7) !== 6) reicht = true; } return { grund: 'zeit', sieger: reicht ? (farbe === 'w' ? 's' : 'w') : null }; }

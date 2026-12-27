@@ -2,7 +2,7 @@
 // Umgebung: PORT (8090), DATEN (Ordner für raeume.json), STATISCH (nur zum Entwickeln: Ordner, der unter /schach/ liegt)
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { Stellung } from './regeln.js'; import { ARMEE_IDS, andere, zeitGueltig, neueUhr, uhrLaeuft, zeitEnde } from './gemeinsam.js';
+import { Stellung, nach, art } from './regeln.js'; import { ARMEE_IDS, andere, zeitGueltig, neueUhr, uhrLaeuft, zeitEnde, SZENE_MAX } from './gemeinsam.js';
 
 const TAG = 864e5, MAX_RAEUME = 500, MAX_STROEME = 1000, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const TYP = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
@@ -21,17 +21,17 @@ export function starte({ port = 0, daten = null, statisch = null, neuLimit = 10 
   const name = n => String(n ?? '').replace(/[\p{C}<>]/gu, '').trim().slice(0, 20) || 'Unbekannt';
   const fehler = (code, text) => Object.assign(new Error(text), { code });
 
-  // Schachuhr: r.zeit_ = [Minuten, Zuschlag], r.uhr = Restzeit in ms zu Beginn des laufenden Zuges, r.seit = Beginn
-  const dran = r => r.st.amZug ? 's' : 'w', laeuft = r => uhrLaeuft(r.zeit_, r.zuege, r.ende), rest = (r, f) => Math.max(0, r.uhr[f] - (laeuft(r) && dran(r) === f ? Date.now() - r.seit : 0));
+  // Schachuhr: r.zeit_ = [Minuten, Zuschlag], r.uhr = Restzeit in ms zu Beginn des laufenden Zuges, r.seit = Beginn; liegt er in der Zukunft, steht die Uhr noch (Kampfszene nach einem Schlag)
+  const dran = r => r.st.amZug ? 's' : 'w', laeuft = r => uhrLaeuft(r.zeit_, r.zuege, r.ende), rest = (r, f) => Math.max(0, r.uhr[f] - (laeuft(r) && dran(r) === f ? Math.max(0, Date.now() - r.seit) : 0)), pause = r => laeuft(r) ? Math.max(0, r.seit - Date.now()) : 0;
   const zeitUm = r => { const f = dran(r); r.uhr[f] = 0; r.ende = zeitEnde(r.st, f); geaendert(r); };
-  const stellen = r => { clearTimeout(r.wecker); r.wecker = laeuft(r) ? setTimeout(() => { if (laeuft(r) && raeume.get(r.id) === r) rest(r, dran(r)) <= 0 ? zeitUm(r) : stellen(r); }, rest(r, dran(r)) + 20) : null; };
+  const stellen = r => { clearTimeout(r.wecker); r.wecker = laeuft(r) ? setTimeout(() => { if (laeuft(r) && raeume.get(r.id) === r) rest(r, dran(r)) <= 0 ? zeitUm(r) : stellen(r); }, rest(r, dran(r)) + pause(r) + 20) : null; };
   const anhaltenUhr = r => { if (laeuft(r)) r.uhr = { w: rest(r, 'w'), s: rest(r, 's') }; };
   const armee = (wunsch, vergeben) => andere(vergeben, wunsch);
 
   const sicht = (r, token) => {
     const da = f => [...(stroeme.get(r.id) ?? [])].some(s => s.token && s.token === r[f]?.token);
     const sp = f => r[f] && { name: r[f].name, armee: r[f].armee, da: da(f) };
-    return { raum: r.id, partie: r.partie, zuege: r.zuege, w: sp('w'), s: sp('s'), ende: r.ende, remis: r.remis, revanche: r.revanche, ich: rolle(r, token), zeit: r.zeit_, uhr: r.zeit_ && { w: rest(r, 'w'), s: rest(r, 's') }, laeuft: laeuft(r) };
+    return { raum: r.id, partie: r.partie, zuege: r.zuege, w: sp('w'), s: sp('s'), ende: r.ende, remis: r.remis, revanche: r.revanche, ich: rolle(r, token), zeit: r.zeit_, uhr: r.zeit_ && { w: rest(r, 'w'), s: rest(r, 's') }, laeuft: laeuft(r), pause: pause(r) };
   };
   const rolle = (r, token) => token && r.w?.token === token ? 'w' : token && r.s?.token === token ? 's' : null;
   const melden = r => { for (const s of stroeme.get(r.id) ?? []) s.res.write(`data: ${JSON.stringify(sicht(r, s.token))}\n\n`); };
@@ -60,9 +60,10 @@ export function starte({ port = 0, daten = null, statisch = null, neuLimit = 10 
       if (!r.w || !r.s) throw fehler(409, 'Dein Gegner ist noch nicht da.');
       if ((r.st.amZug ? 's' : 'w') !== f || d.nr !== r.zuege.length) throw fehler(409, 'Du bist nicht am Zug.');
       const z = r.st.finde(String(d.zug)); if (z === null) throw fehler(400, 'Dieser Zug ist nicht erlaubt.');
-      if (laeuft(r)) { if (rest(r, f) <= 0) { zeitUm(r); throw fehler(409, 'Deine Zeit ist abgelaufen.'); } r.uhr[f] = rest(r, f) + r.zeit_[1] * 1000; } r.seit = Date.now();
+      if (laeuft(r)) { if (rest(r, f) <= 0) { zeitUm(r); throw fehler(409, 'Deine Zeit ist abgelaufen.'); } r.uhr[f] = rest(r, f) + r.zeit_[1] * 1000; } r.seit = Date.now() + (r.st.brett[nach(z)] || art(z) === 2 ? SZENE_MAX : 0);
       r.st.ziehen(z); r.zuege.push(d.zug); if (r.remis !== f) r.remis = null; r.ende = r.st.ende(); geaendert(r); return {};
     },
+    bereit(d) { const [r, f] = spieler(d); if (dran(r) === f && d.nr === r.zuege.length && pause(r)) { r.seit = Date.now(); geaendert(r); } return {}; }, // Kampfszene gesehen: Uhr läuft weiter
     aufgeben(d) { const [r, f] = spieler(d); if (!r.ende && r.w && r.s) { anhaltenUhr(r); r.ende = { grund: 'aufgabe', sieger: f === 'w' ? 's' : 'w' }; geaendert(r); } return {}; },
     remis(d) {
       const [r, f] = spieler(d); if (r.ende || !r.w || !r.s) return {};

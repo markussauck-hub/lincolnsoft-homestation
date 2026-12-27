@@ -57,7 +57,7 @@ services:
     environment:
       PORT: "8090"
       DATEN: /daten
-      STAND: "2"   # erhöhen, wenn sich deploy/schach ändert – dann startet "up -d" den Container neu
+      STAND: "3"   # erhöhen, wenn sich deploy/schach ändert – dann startet "up -d" den Container neu
     volumes:
       - ../repos/lincolnsoft-homestation/deploy/schach:/app:ro
       - ./data/schach:/daten   # laufende Partien überstehen Neustarts
