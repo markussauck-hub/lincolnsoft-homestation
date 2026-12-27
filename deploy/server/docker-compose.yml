@@ -48,6 +48,22 @@ services:
     env_file: ${HOME}/.config/lincolnsoft/steelrumble.env   # STEELRUMBLE_ADMIN_KEY fürs Board; legt update.sh leer an (leer = keine Freigaben)
     logging: *logging
 
+  # Ordensschach – Vermittlung für Freundespartien (/schach/api/*), nur Node-Standardbibliothek
+  schach:
+    image: node:24-alpine
+    restart: unless-stopped
+    init: true
+    command: ["node", "/app/server.mjs"]
+    environment:
+      PORT: "8090"
+      DATEN: /daten
+      STAND: "1"   # erhöhen, wenn sich deploy/schach ändert – dann startet "up -d" den Container neu
+    volumes:
+      - ../repos/lincolnsoft-homestation/deploy/schach:/app:ro
+      - ./data/schach:/daten   # laufende Partien überstehen Neustarts
+    mem_limit: 256m
+    logging: *logging
+
 volumes:
   caddy_data:
   caddy_config:

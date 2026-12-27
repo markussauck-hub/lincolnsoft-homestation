@@ -35,6 +35,17 @@ lincolnsoft.de {
 	@steelrumble path /steelrumble/*
 	encode @steelrumble zstd gzip
 
+	# Ordensschach: Freundespartien zum Container "schach" (dauerhafter Datenstrom, daher sofort durchreichen),
+	# die Seite selbst komprimiert ausliefern
+	reverse_proxy /schach/api/* schach:8090 {
+		flush_interval -1
+	}
+	@schach {
+		path /schach/*
+		not path /schach/api/*
+	}
+	encode @schach zstd gzip
+
 	# Kontaktformular + Aufrufzähler (Container "api", deploy/kontakt/kontakt.py)
 	reverse_proxy /api/* api:8080
 

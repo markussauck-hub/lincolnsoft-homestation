@@ -88,6 +88,17 @@ Neue Tools brauchen keine eigene Cron-Zeile mehr: Eintrag in `deploy/tools.list`
   `echo "STEELRUMBLE_ADMIN_KEY=$(openssl rand -hex 16)" > ~/.config/lincolnsoft/steelrumble.env && cat ~/.config/lincolnsoft/steelrumble.env`
   dann `cd ~/server && docker compose up -d steelrumble`. Leere Datei = Board ohne Freigaben.
 
+## Ordensschach
+
+Schach mit 3D-Miniaturen unter `/schach/` – gegen den Computer (rechnet im Browser) oder gegen Freunde per Einladungslink.
+Bewusst nur per Direktlink erreichbar (keine Kachel, `noindex`).
+
+- `site/schach/` und `deploy/schach/` sind **gebaut**, nicht von Hand ändern. Quelle: lokales Projekt `Schach`
+  (`npm run build`, dann `dist/web` → `site/schach`, `dist/server` → `deploy/schach`).
+- Container `schach` vermittelt nur die Freundespartien (`/schach/api/*`). Ändert sich `deploy/schach`, in der
+  `docker-compose.yml` `STAND` erhöhen, sonst läuft die alte Version weiter.
+- Partien liegen in `~/server/data/schach/raeume.json` und werden 30 Tage nach dem letzten Zug gelöscht.
+
 ## Foto-Coach (Gemini-Proxy)
 
 Die Web-App unter `/fotocoach/` schickt Fotos zur Motiv-Analyse an Google Gemini. Damit auf den Handys kein

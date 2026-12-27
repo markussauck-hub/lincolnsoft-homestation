@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0d0d13">
+<title>Ordensschach</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%2317161d'/%3E%3Cpath fill='%23d9b36a' transform='translate(12 12) scale(.76)' d='M45 4h10v9h9v10h-9v10c5-5 12-8 19-8 12 0 20 9 20 20 0 14-10 20-16 30v17H22V75C16 65 6 59 6 45c0-11 8-20 20-20 7 0 14 3 19 8V23h-9V13h9z'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Grenze Gotisch";src:url(schrift/gotisch-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Grenze;src:url(schrift/grenze-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Grenze;src:url(schrift/grenze-600.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{--nacht:#0d0d13;--platte:#17161d;--platte2:#211f28;--text:#ece3d0;--leise:#a89f8f;--gold:#d9b36a;--messing:#7a5d2c;--blut:#b3222c;--orden:#e9dfc6;--gruft:#5fe08d;color-scheme:dark}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:var(--nacht);color:var(--text);font:400 18px/1.4 Grenze,Georgia,serif;-webkit-tap-highlight-color:transparent}
+h1,h2{font-family:"Grenze Gotisch",Grenze,serif;font-weight:600;line-height:1;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:8px 16px;background:var(--platte2);border:1px solid var(--messing);border-radius:3px;transition:background .15s,border-color .15s}
+button:hover:not(:disabled){background:#322d33;border-color:var(--gold)}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.haupt{background:var(--blut);border-color:#e0676c;font-weight:600}.haupt:hover:not(:disabled){background:#cb2f39}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 312px;height:100dvh}
+#feld{position:relative;min-width:0;min-height:0;overflow:hidden}#leinwand{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#seite{display:flex;flex-direction:column;gap:12px;padding:16px;background:var(--platte);border-left:1px solid var(--messing);min-height:0}
+.spieler{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;background:var(--platte2);border-left:4px solid var(--farbe);border-radius:2px;opacity:.75;transition:opacity .2s}
+.spieler.dran{opacity:1;box-shadow:inset 0 0 0 1px var(--farbe)}
+.spieler b{font-weight:600;font-size:20px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.spieler .volk{color:var(--leise);font-size:15px;grid-column:1}.spieler .zustand{font-size:15px;color:var(--farbe);text-align:right}
+.beute{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;min-height:20px}.beute svg{width:19px;height:19px;margin-right:-4px}.beute span{margin-left:10px;color:var(--leise);font-size:15px}
+#pw{--farbe:var(--orden)}#ps{--farbe:var(--gruft)}
+#zuege{flex:1;min-height:60px;overflow:auto;display:grid;grid-template-columns:36px 1fr 1fr;align-content:start;font-variant-numeric:tabular-nums;scrollbar-width:thin;scrollbar-color:var(--messing) transparent}
+#zuege span{padding:2px 6px}#zuege .n{color:var(--leise)}#zuege .neu{background:#3b3022;color:#ffe2a6;border-radius:2px}
+#knoepfe{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#ecke{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:8px;align-items:center;pointer-events:none}#ecke>*{pointer-events:auto}#ecke button{background:#17161dd9;padding:8px 13px}#ecke .luft{flex:1;pointer-events:none}
+#hinweis{position:absolute;left:50%;top:70px;transform:translateX(-50%);max-width:calc(100% - 24px);padding:8px 18px;background:#17161deb;border:1px solid var(--messing);border-radius:3px;text-align:center;font-size:19px;opacity:0;transition:opacity .25s;pointer-events:none}#hinweis.da{opacity:1}
+#name{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);padding:4px 14px;background:#17161dd9;border-radius:3px;color:var(--leise);white-space:nowrap;pointer-events:none}#name b{color:var(--text);font-weight:600}
+#frage{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:10px;align-items:center;width:max-content;max-width:calc(100% - 24px);padding:10px 14px;background:var(--platte);border:1px solid var(--gold);border-radius:3px;z-index:2}
+.schleier{position:fixed;inset:0;z-index:5;overflow:auto;display:grid;place-items:center;padding:20px 14px;background:radial-gradient(ellipse at 50% 40%,#0d0d1399,#0d0d13ee)}
+.tafel{width:min(560px,100%);padding:28px;background:var(--platte);border:1px solid var(--messing);outline:1px solid #3d321d;outline-offset:-7px;border-radius:3px;display:grid;gap:16px}
+.tafel h1{font-size:clamp(48px,11vw,76px);color:var(--gold);text-align:center}.tafel h2{font-size:38px;color:var(--gold)}.tafel p{color:var(--leise);max-width:60ch}.mitte{text-align:center;justify-self:center}
+.wahl{display:grid;gap:10px}.wahl button{text-align:left;padding:13px 18px;display:grid;gap:1px}.wahl b{font-weight:600;font-size:22px;line-height:1.2}.wahl small{font-size:16px;color:var(--leise)}.wahl .haupt small{color:#ffd9d6}
+.stufen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.farben{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stufen button,.farben button{padding:9px 8px}[aria-pressed=true]{background:#46351b!important;border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+label{display:grid;gap:5px}input{width:100%;min-height:46px;padding:8px 12px;background:var(--nacht);border:1px solid var(--messing);border-radius:3px;user-select:text}
+.reihe{display:flex;gap:10px;flex-wrap:wrap}.reihe>*{flex:1 1 130px}#fehler{color:#ff9d92}
+.umw{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.umw button{display:grid;justify-items:center;gap:4px;padding:12px 4px}.umw svg{width:44px;height:44px}
+#laden i{display:block;height:4px;background:var(--gold);transform-origin:left;transform:scaleX(0);transition:transform .2s}#laden div{width:220px;background:#332c20}
+@media (max-width:860px){
+ #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+ #seite{border-left:0;border-top:1px solid var(--messing);padding:8px 10px max(8px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .spieler{padding:6px 9px}.spieler b{font-size:18px}.spieler .volk{display:none}.spieler .zustand{grid-column:1/-1;grid-row:2;text-align:left;min-height:21px}.beute{min-height:16px}.beute svg{width:14px;height:14px}.beute span{margin-left:7px}
+ #zuege{order:3;grid-column:1/-1;min-height:0;max-height:30px;display:flex;overflow:auto;white-space:nowrap;scrollbar-width:none}
+ #knoepfe{order:4;grid-column:1/-1;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:1fr}#knoepfe button{padding:6px 4px}
+ .tafel{padding:22px 18px}#ecke button{padding:8px 11px;font-size:17px}
+}
+@media (max-width:860px) and (orientation:landscape){#app{grid-template-columns:minmax(0,1fr) 220px;grid-template-rows:minmax(0,1fr)}#seite{border-top:0;border-left:1px solid var(--messing);grid-template-columns:1fr;align-content:start;overflow:auto}#knoepfe{grid-auto-flow:row}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="feld">
+    <canvas id="leinwand" aria-label="Schachbrett"></canvas>
+    <div id="ecke"><button id="b-menue">Menü</button><span class="luft"></span><button id="b-ansicht"></button><button id="b-ton"></button></div>
+    <div id="hinweis" role="status"></div><div id="name" hidden></div><div id="frage" hidden></div>
+  </main>
+  <aside id="seite">
+    <div class="spieler" id="ps"></div>
+    <div id="zuege" aria-label="Zugliste"></div>
+    <div class="spieler" id="pw"></div>
+    <div id="knoepfe"></div>
+  </aside>
+</div>
+<div class="schleier" id="schleier" hidden><div class="tafel" id="tafel" role="dialog" aria-modal="true"></div></div>
+<div class="schleier" id="laden"><div class="mitte" style="background:none;width:auto;text-align:center"><h1 style="font-size:60px;color:var(--gold);margin-bottom:18px">Ordensschach</h1><div style="margin:auto"><i></i></div><p id="ladetext" style="margin-top:12px;color:var(--leise)">Armeen rücken an …</p></div></div>
+<script type="module" src="spiel.js?my68frzs"></script>
+</body>
+</html>
