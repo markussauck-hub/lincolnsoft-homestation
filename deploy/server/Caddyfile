@@ -45,6 +45,8 @@ lincolnsoft.de {
 		not path /schach/api/*
 	}
 	encode @schach zstd gzip
+	# Browser fragen bei jedem Aufruf nach (unverändert = 304), so kommen Updates ohne Neuladen an
+	header @schach Cache-Control no-cache
 
 	# Kontaktformular + Aufrufzähler (Container "api", deploy/kontakt/kontakt.py)
 	reverse_proxy /api/* api:8080
