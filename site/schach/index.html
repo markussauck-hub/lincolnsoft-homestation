@@ -32,6 +32,7 @@ button:hover:not(:disabled){background:#322d33;border-color:var(--gold)}button:d
 #zuege span{padding:2px 6px}#zuege .n{color:var(--leise)}#zuege .neu{background:#3b3022;color:#ffe2a6;border-radius:2px}
 #knoepfe{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #ecke{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:8px;align-items:center;pointer-events:none}#ecke>*{pointer-events:auto}#ecke button{background:#17161dd9;padding:8px 13px}#ecke .luft{flex:1;pointer-events:none}
+#b-gerade{position:absolute;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 52px);background:#17161dd9;padding:8px 13px}
 #hinweis{position:absolute;left:50%;top:70px;transform:translateX(-50%);max-width:calc(100% - 24px);padding:8px 18px;background:#17161deb;border:1px solid var(--messing);border-radius:3px;text-align:center;font-size:19px;opacity:0;transition:opacity .25s;pointer-events:none}#hinweis.da{opacity:1}
 #name{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);padding:4px 14px;background:#17161dd9;border-radius:3px;color:var(--leise);white-space:nowrap;pointer-events:none}#name b{color:var(--text);font-weight:600}
 #frage{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:10px;align-items:center;width:max-content;max-width:calc(100% - 24px);padding:10px 14px;background:var(--platte);border:1px solid var(--gold);border-radius:3px;z-index:2}
@@ -62,6 +63,7 @@ label{display:grid;gap:5px}input{width:100%;min-height:46px;padding:8px 12px;bac
   <main id="feld">
     <canvas id="leinwand" aria-label="Schachbrett"></canvas>
     <div id="ecke"><button id="b-menue">Menü</button><span class="luft"></span><button id="b-ansicht"></button><button id="b-ton"></button></div>
+    <button id="b-gerade" hidden>Ansicht zurücksetzen</button>
     <div id="hinweis" role="status"></div><div id="name" hidden></div><div id="frage" hidden></div>
   </main>
   <aside id="seite">
@@ -73,6 +75,6 @@ label{display:grid;gap:5px}input{width:100%;min-height:46px;padding:8px 12px;bac
 </div>
 <div class="schleier" id="schleier" hidden><div class="tafel" id="tafel" role="dialog" aria-modal="true"></div></div>
 <div class="schleier" id="laden"><div class="mitte" style="background:none;width:auto;text-align:center"><h1 style="font-size:60px;color:var(--gold);margin-bottom:18px">Ordensschach</h1><div style="margin:auto"><i></i></div><p id="ladetext" style="margin-top:12px;color:var(--leise)">Armeen rücken an …</p></div></div>
-<script type="module" src="spiel.js?my68frzs"></script>
+<script type="module" src="spiel.js?my68omsf"></script>
 </body>
 </html>
