@@ -2,7 +2,7 @@
 // Umgebung: PORT (8090), DATEN (Ordner für raeume.json), STATISCH (nur zum Entwickeln: Ordner, der unter /schach/ liegt)
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { Stellung, nach, art } from './regeln.js'; import { ARMEE_IDS, andere, zeitGueltig, neueUhr, uhrLaeuft, zeitEnde, SZENE_MAX } from './gemeinsam.js';
+import { Stellung, nach, art } from './regeln.js'; import { ARMEE_IDS, andere, zeitGueltig, neueUhr, uhrLaeuft, zeitEnde, SZENE_MAX, RUFE, RUF_ABSTAND } from './gemeinsam.js';
 
 const TAG = 864e5, MAX_RAEUME = 500, MAX_STROEME = 1000, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const TYP = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
@@ -15,7 +15,7 @@ export function starte({ port = 0, daten = null, statisch = null, neuLimit = 10 
     r.st = stellung(r); if (r.w) r.w.armee ??= 'o'; if (r.s) r.s.armee ??= r.w?.armee === 'g' ? 'o' : 'g'; r.zeit_ ??= null; r.uhr ??= null; r.seit = Date.now(); raeume.set(r.id, r); // ein Neustart kostet niemanden Bedenkzeit
   } } catch (e) { console.error('Spielstände nicht lesbar:', e.message); fs.copyFileSync(datei, datei + '.defekt'); }
   let merker = null;
-  const schreiben = () => { merker = null; if (!datei) return; fs.mkdirSync(daten, { recursive: true }); fs.writeFileSync(datei + '.neu', JSON.stringify([...raeume.values()].map(({ st, wecker, ...r }) => r))); fs.renameSync(datei + '.neu', datei); };
+  const schreiben = () => { merker = null; if (!datei) return; fs.mkdirSync(daten, { recursive: true }); fs.writeFileSync(datei + '.neu', JSON.stringify([...raeume.values()].map(({ st, wecker, ruf, ...r }) => r))); fs.renameSync(datei + '.neu', datei); };
   const sichern = () => { merker ??= setTimeout(schreiben, 1000); };
   const zufall = n => Array.from(crypto.randomBytes(n), b => ABC[b % ABC.length]).join('');
   const name = n => String(n ?? '').replace(/[\p{C}<>]/gu, '').trim().slice(0, 20) || 'Unbekannt';
@@ -31,7 +31,7 @@ export function starte({ port = 0, daten = null, statisch = null, neuLimit = 10 
   const sicht = (r, token) => {
     const da = f => [...(stroeme.get(r.id) ?? [])].some(s => s.token && s.token === r[f]?.token);
     const sp = f => r[f] && { name: r[f].name, armee: r[f].armee, da: da(f) };
-    return { raum: r.id, partie: r.partie, zuege: r.zuege, w: sp('w'), s: sp('s'), ende: r.ende, remis: r.remis, revanche: r.revanche, ich: rolle(r, token), zeit: r.zeit_, uhr: r.zeit_ && { w: rest(r, 'w'), s: rest(r, 's') }, laeuft: laeuft(r), pause: pause(r) };
+    return { raum: r.id, partie: r.partie, zuege: r.zuege, w: sp('w'), s: sp('s'), ende: r.ende, remis: r.remis, revanche: r.revanche, ich: rolle(r, token), zeit: r.zeit_, uhr: r.zeit_ && { w: rest(r, 'w'), s: rest(r, 's') }, laeuft: laeuft(r), pause: pause(r), ruf: r.ruf && Date.now() - r.ruf.zeit < 5000 ? { von: r.ruf.von, nr: r.ruf.nr, id: r.ruf.id } : null };
   };
   const rolle = (r, token) => token && r.w?.token === token ? 'w' : token && r.s?.token === token ? 's' : null;
   const melden = r => { for (const s of stroeme.get(r.id) ?? []) s.res.write(`data: ${JSON.stringify(sicht(r, s.token))}\n\n`); };
@@ -64,6 +64,10 @@ export function starte({ port = 0, daten = null, statisch = null, neuLimit = 10 
       r.st.ziehen(z); r.zuege.push(d.zug); if (r.remis !== f) r.remis = null; r.ende = r.st.ende(); geaendert(r); return {};
     },
     bereit(d) { const [r, f] = spieler(d); if (dran(r) === f && d.nr === r.zuege.length && pause(r)) { r.seit = Date.now(); geaendert(r); } return {}; }, // Kampfszene gesehen: Uhr läuft weiter
+    rufen(d) { // Schlachtruf: geht an alle, wird nicht gespeichert
+      const [r, f] = spieler(d), jetzt = Date.now(); if (!Number.isInteger(d.nr) || d.nr < 0 || d.nr >= RUFE) throw fehler(400, 'Diesen Schlachtruf gibt es nicht.');
+      if (jetzt - (r.ruf?.[f] ?? 0) < RUF_ABSTAND) throw fehler(429, 'Hol erst kurz Luft.'); r.ruf = { ...r.ruf, von: f, nr: d.nr, id: (r.ruf?.id ?? 0) + 1, zeit: jetzt, [f]: jetzt }; melden(r); return {};
+    },
     aufgeben(d) { const [r, f] = spieler(d); if (!r.ende && r.w && r.s) { anhaltenUhr(r); r.ende = { grund: 'aufgabe', sieger: f === 'w' ? 's' : 'w' }; geaendert(r); } return {}; },
     remis(d) {
       const [r, f] = spieler(d); if (r.ende || !r.w || !r.s) return {};

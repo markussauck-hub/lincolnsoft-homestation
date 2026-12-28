@@ -11,3 +11,5 @@ export const uhrLaeuft = (zeit, zuege, ende) => !!zeit && !ende && zuege.length 
 export const SZENE_MAX = 10000;
 // Zeit abgelaufen: Der Gegner gewinnt, außer er hat nur noch den König
 export function zeitEnde(st, farbe) { const g = farbe === 'w' ? 8 : 0; let reicht = false; for (let f = 0; f < 120; f++) if (!(f & 0x88)) { const p = st.brett[f]; if (p && (p & 8) === g && (p & 7) !== 6) reicht = true; } return { grund: 'zeit', sieger: reicht ? (farbe === 'w' ? 's' : 'w') : null }; }
+// Schlachtrufe online: Zahl der Sprüche je Armee (Texte in armeen.js), Mindestabstand in ms
+export const RUFE = 6, RUF_ABSTAND = 2500;
