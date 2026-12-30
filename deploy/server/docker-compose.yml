@@ -64,6 +64,56 @@ services:
     mem_limit: 256m
     logging: *logging
 
+  # Umami – selbst gehostete Besucherstatistik ohne Cookies (stats.lincolnsoft.de, nur über Caddy erreichbar).
+  # Geheimnisse: ~/server/.env (chmod 600, nie ins Repo) mit UMAMI_DB_PASSWORD und UMAMI_APP_SECRET.
+  # Bewusst ohne "ports": Docker würde damit die Firewall (ufw) umgehen.
+  umami:
+    image: ghcr.io/umami-software/umami:3.5.1   # feste Version; vor einem Update Datenbank sichern
+    restart: unless-stopped
+    init: true
+    environment:
+      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD:?fehlt in ~/server/.env}@umami-db:5432/umami
+      APP_SECRET: ${UMAMI_APP_SECRET:?fehlt in ~/server/.env}
+      DISABLE_TELEMETRY: "1"
+    depends_on:
+      umami-db:
+        condition: service_healthy
+    networks:
+      - default      # hier erreicht Caddy den Dienst als umami:3000
+      - umami_db
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:3000/api/heartbeat || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    mem_limit: 768m
+    logging: *logging
+
+  umami-db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: umami
+      POSTGRES_USER: umami
+      POSTGRES_PASSWORD: ${UMAMI_DB_PASSWORD:?fehlt in ~/server/.env}
+    volumes:
+      - umami_db_data:/var/lib/postgresql/data
+    networks:
+      - umami_db     # nur intern, für die anderen Dienste nicht erreichbar
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U umami -d umami"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 384m
+    logging: *logging
+
+networks:
+  umami_db:
+    internal: true
+
 volumes:
   caddy_data:
   caddy_config:
+  umami_db_data:
