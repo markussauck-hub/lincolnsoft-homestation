@@ -26,11 +26,28 @@
 const { BLUE, RED, GREEN, TAU, rand, pick, turn, setSeed, ink, ring, hatch, scribble, write, scratch } = Kuli;
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 const canvas = document.getElementById('c');
+const NEON = { blau: '#5fdcff', gelb: '#fff02e', lila: '#cf9bff', gruen: '#8bf75a', pink: '#ff7fae', orange: '#ffb03b' };
+// Textmarker: ein breiter, durchsichtiger Strich entlang der Punkte
+function mark(g, pts, w, color, alpha = .72) {
+  g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = alpha; g.strokeStyle = color; g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'butt';
+  g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke(); g.restore();
+}
+// Rechteck in Bahnen ausmalen, leicht schlampig über den Rand. Die Farbe steht still, nur der Kuli wackelt.
+function paint(g, seed, x, y, w, h, color, alpha) {
+  const next = Kuli.rnd() * 1e6, n = Math.max(1, Math.round(h / 9)), b = h / n; setSeed(seed);
+  for (let i = 0; i < n; i++) {
+    const m = y + b * (i + .5), t = Kuli.jit(.9);
+    mark(g, [[x - Kuli.rnd() * 4, m + t], [x + w + Kuli.rnd() * 4, m - t]], b + 1.8, color, alpha);
+  }
+  setSeed(next);
+}
 const page = Kuli.sheet(canvas, null, (g, W, H) => {
   const ey = W >= 1100 ? 215 : 570, earth = W >= 1100 || H > 1000;   // schmal: unter den Titel, sonst weglassen
   Kuli.doodles(g, W, H, 5, (x, y, r) => !earth || Math.hypot(x - W + 120, y - ey) > r + 50);
   if (!earth) return;
   setSeed(88); g.save(); g.translate(W - 120, ey);   // die Erde, blass am Himmel
+  for (const [i, x, w] of [[0, 18, 34], [1, 32, 64], [2, 37, 74], [3, 32, 65], [4, 17, 35]]) paint(g, 300 + i, -x, -37 + i * 15, w, 14, NEON.blau, .4);
+  paint(g, 310, -26, -25, 21, 20, NEON.gruen, .5); paint(g, 311, 5, -4, 21, 25, NEON.gruen, .5);
   ink(g, ring(0, 0, 38, 38, 16), true, { alpha: .35, w: 1.6 });
   for (const p of [[[-26, -20], [-8, -26], [-2, -12], [-14, -2], [-24, -8]], [[4, 2], [20, -6], [28, 8], [14, 24], [6, 14]]]) { hatch(g, p, 34, -30, 5, { color: GREEN, alpha: .25 }); ink(g, p, true, { color: GREEN, alpha: .35, w: 1.4 }); }
   write(g, 'Erde', 0, 62, 18, { align: 'center', alpha: .4 });
@@ -143,7 +160,7 @@ function crash(why) {
   }
   words.push({ x: Math.max(180, Math.min(world.w - 130, ship.x)), y: Math.max(140, ship.y - 45), s: why, t: 1.5, rot: rand(-.15, .15) });
   setSeed(Math.floor(rand(1, 1e6)));             // Krater bleibt bis zum Umblättern
-  const f = view(); scribble(page.traces, ship.x * f, ship.y * f, 30, RED, .2, 22);
+  const f = view(); scribble(page.traces, ship.x * f, ship.y * f, 30, RED, .2, 22); scribble(page.traces, ship.x * f, ship.y * f, 24, NEON.orange, .45, 14);
   scratch(380, .12, .45, 6);
   lives--; ship = null; state = 'crashed'; stateT = 0;
 }
@@ -184,7 +201,7 @@ const view = () => Math.min(page.W / world.w, page.H / world.h);
 function drawShip(x, y, a, k, bl, o = {}) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(k, k); setSeed(70 + bl);
   const cab = [[-10, 2], [-11, -7], [-6, -15], [6, -15], [11, -7], [10, 2]], q = { w: 1.7, wob: .8, over: 2, ...o };
-  hatch(ctx, cab, 15, 0, 4.5, { w: 1, wob: .7 });
+  if (!o.leer) { paint(ctx, 12, -9, -15, 18, 16, NEON.blau); paint(ctx, 13, -12, 2, 24, 7, NEON.gelb); }
   ink(ctx, cab, true, q); ink(ctx, [[-13, 2], [13, 2], [13, 9], [-13, 9]], true, q);
   ink(ctx, ring(-2, -6, 3.6, 3.6, 7), true, { ...q, w: 1.3, wob: .4, over: 1 });
   for (const s of [-1, 1]) { ink(ctx, [[s * 11, 9], [s * 17, 17]], false, q); ink(ctx, [[s * 13, 17], [s * 21, 17]], false, { ...q, wob: .4 }); }
@@ -194,10 +211,28 @@ function drawShip(x, y, a, k, bl, o = {}) {
 function drawFlame(bl) {
   const f = 22 + Math.floor(time * 16) % 3 * 7;
   ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.a); setSeed(90 + bl);
+  mark(ctx, [[1, 11], [0, 14 + f * .75]], 13, NEON.gelb); mark(ctx, [[-1, 12], [1, 17 + f * .9]], 6, NEON.orange);
   ink(ctx, [[-6, 14], [-5, 14 + f * .6], [-2, 18], [0, 14 + f], [2, 18], [5, 14 + f * .6], [6, 14]], false, { color: RED, w: 1.6 });
   ctx.restore();
 }
+// Mondboden: zwei Bahnen Textmarker unter der Kante, an den Landeplätzen ausgespart
+function paintGround() {
+  const runs = [[]];
+  for (const q of ground) {
+    runs[runs.length - 1].push(q);
+    if (pads.some(p => p.x === q[0])) runs.push([]);
+  }
+  setSeed(125);
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = .62; ctx.fillStyle = NEON.lila;
+  for (const run of runs) if (run.length > 1) for (const [a, b] of [[-1, 15], [12, 29]]) {
+    const top = run.map(q => [q[0], q[1] + a + Kuli.jit(3.5)]), low = run.map(q => [q[0], q[1] + b + Kuli.jit(3)]).reverse();
+    ctx.beginPath(); [...top, ...low].forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  pads.forEach((p, i) => paint(ctx, 150 + i, p.x, p.y - 3, p.w, 13, NEON.pink));
+}
 function drawGround(bl) {
+  paintGround();
   setSeed(120 + bl); ink(ctx, ground, false, { w: 2, wob: 1.2, over: 4 });
   setSeed(121);                                  // Schraffur unter der Kante, steht still
   for (let x = 8; x < world.w; x += 13) { const y = groundAt(x), l = 12 + Kuli.rnd() * 16; ink(ctx, [[x, y + 5], [x - l * .6, y + 5 + l]], false, { passes: 1, w: 1.1, alpha: .38 }); }
@@ -205,6 +240,7 @@ function drawGround(bl) {
     setSeed(140 + i + bl);
     ink(ctx, [[p.x, p.y], [p.x + p.w, p.y]], false, { color: RED, w: 3.6, wob: 1, over: 2 });
     for (const x of [p.x, p.x + p.w]) { ink(ctx, [[x, p.y], [x, p.y - 15]], false, { color: RED, w: 1.4, wob: .6 }); ink(ctx, [[x, p.y - 15], [x + 8, p.y - 12], [x, p.y - 9]], false, { color: RED, w: 1.3, wob: .5 }); }
+    paint(ctx, 155 + i, p.x + 1, p.y - 15, 6, 6, NEON.pink); paint(ctx, 165 + i, p.x + p.w + 1, p.y - 15, 6, 6, NEON.pink);
     write(ctx, 'x' + p.m, p.x + p.w / 2, p.y + 34, 25, { align: 'center', color: RED });
   });
 }
@@ -213,6 +249,7 @@ function drawAstronaut(bl) {                     // steigt nach der Landung aus 
   const x = ship.x + 14 + 26 * k, y = groundAt(x), hop = Math.abs(Math.sin(stateT * 6)) * 7;
   ctx.save(); ctx.translate(x, y - hop); setSeed(160 + bl);
   const o = { w: 1.6, wob: .5, over: 1 };
+  paint(ctx, 170, -5, -30, 10, 10, NEON.blau); paint(ctx, 171, 9, -39, 13, 9, NEON.pink);
   ink(ctx, ring(0, -25, 6, 6, 8), true, o); ink(ctx, [[0, -19], [0, -8]], false, o);
   ink(ctx, [[-6, 0], [0, -8], [6, 0]], false, o); ink(ctx, [[-8, -20], [0, -16], [9, -21]], false, o);
   ink(ctx, [[9, -8], [9, -40]], false, o); ink(ctx, [[9, -40], [25, -36], [9, -29]], false, { ...o, color: RED });
@@ -223,7 +260,7 @@ function drawHud(bl) {
   setSeed(35 + bl);
   write(ctx, String(score), 104, 48, 34);
   for (let i = 0; i < 3; i++) {
-    drawShip(118 + i * 32, 77, 0, .58, bl + i * 13, { passes: 1, w: 2 });
+    drawShip(118 + i * 32, 77, 0, .58, bl + i * 13, { passes: 1, w: 2, leer: i >= lives });
     if (i >= lives) for (const s of [1, -1]) ink(ctx, [[107 + i * 32, 77 - 11 * s], [129 + i * 32, 77 + 11 * s]], false, { color: RED, w: 2 });
   }
   if (ship && (state === 'play' || state === 'flip')) {
@@ -235,7 +272,7 @@ function drawHud(bl) {
   write(ctx, 'Rekord ' + best, W - 28, 74, 20, { align: 'right', alpha: .75 });
   const x = W - 158, low = fuel < 25, c = low ? RED : BLUE, w = 126 * Math.min(1, fuel / 100);   // Tank, wird leer radiert
   write(ctx, fuel > 0 ? 'Sprit' : 'leer!', x - 10, 104, 21, { align: 'right', color: c });
-  for (let i = 4; i < w; i += 6) ink(ctx, [[x + i - 3, 106], [x + i + 3, 91]], false, { color: c, passes: 1, w: 1.8, wob: .8 });
+  if (w > 1) for (const y of [93, 103]) mark(ctx, [[x - 2, y], [x + w, y + 1]], 11.5, low ? NEON.pink : fuel < 50 ? NEON.gelb : NEON.gruen);
   ink(ctx, [[x, 88], [x + 130, 88], [x + 130, 108], [x, 108]], true, { color: c, w: 1.6, wob: .8 });
   if (Kuli.muted) write(ctx, 'Ton aus', W - 28, 136, 18, { align: 'right', color: RED, alpha: .7 });
 }
