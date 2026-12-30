@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lincolnsoft Homestation</title>
+    <!-- Besucherstatistik (Umami, selbst gehostet, ohne Cookies). exclude-search: keine URL-Parameter; exclude-hash: Sprungmarken zählen nicht als Seitenaufruf -->
+    <script defer src="https://stats.lincolnsoft.de/script.js" data-website-id="6ef91916-4362-48b5-86d1-40e30e42f651" data-exclude-search="true" data-exclude-hash="true"></script>
     <style>
         /* Fonts lokal aus site/fonts – keine Anfragen an Google (OFL 1.1, Lizenzen im Ordner) */
         @font-face { font-family: 'Orbitron'; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/orbitron-latin-700-normal.woff2") format("woff2"); }
@@ -816,30 +818,30 @@
                 <div class="eve-panel-title">QUICK TOOLS &amp; UTILITIES</div>
             </div>
             <div class="tools-grid">
-                <a href="/price-checker/" class="tool-card">
+                <a href="/price-checker/" data-umami-event="tile-click" data-umami-event-target="price-checker" class="tool-card">
                     <span class="tool-name">EVE Price Checker</span>
                     <span class="tool-desc">Buy/Sell an den Handelshubs &amp; Arbitrage</span>
                 </a>
-                <a href="/invention-helper/" class="tool-card">
+                <a href="/invention-helper/" data-umami-event="tile-click" data-umami-event-target="invention-helper" class="tool-card">
                     <span class="tool-name">EVE Invention Helper</span>
                     <span class="tool-desc">Datacores, Skills &amp; Bauteile für T2-Invention</span>
                 </a>
-                <a href="/pi-planner/" class="tool-card">
+                <a href="/pi-planner/" data-umami-event="tile-click" data-umami-event-target="pi-planner" class="tool-card">
                     <span class="tool-name">EVE PI Planner</span>
                     <span class="tool-desc">Lohnende PI-Ketten, Planeten &amp; Kolonie-Countdown</span>
                 </a>
-                <a href="/asset-radar/" class="tool-card tool-card--eve-new">
+                <a href="/asset-radar/" data-umami-event="tile-click" data-umami-event-target="asset-radar" class="tool-card tool-card--eve-new">
                     <span class="tool-badge">NEU · BETA</span>
                     <span class="tool-name">EVE Asset Radar</span>
                     <span class="tool-desc">Dein Inventar auf allen Stationen – welche Items sind gerade im Preis gestiegen?</span>
                     <span class="tool-note">🔑 Braucht EVE-Login (nur Lesezugriff)</span>
                 </a>
-                <a href="/free-games/" class="tool-card tool-card--free">
+                <a href="/free-games/" data-umami-event="tile-click" data-umami-event-target="free-games" class="tool-card tool-card--free">
                     <span class="tool-badge" id="free-count"></span>
                     <span class="tool-name">Free Games</span>
                     <span class="tool-desc">Gerade gratis bei Epic, GOG, Steam &amp; itch.io – stündlich aktualisiert</span>
                 </a>
-                <a href="/fotocoach/" class="tool-card tool-card--photo">
+                <a href="/fotocoach/" data-umami-event="tile-click" data-umami-event-target="fotocoach" class="tool-card tool-card--photo">
                     <span class="tool-badge">BETA · HANDY</span>
                     <span class="tool-name">Foto-Coach</span>
                     <span class="tool-desc">Fotos von einem Ort machen – die KI kreist die besten Motive ein und erklärt, wie du sie fotografierst</span>
@@ -858,37 +860,37 @@
                 <div class="eve-panel-title">GAME HANGAR</div>
             </div>
             <div class="tools-grid">
-                <a href="/snake-3/" class="tool-card tool-card--game">
+                <a href="/snake-3/" data-umami-event="tile-click" data-umami-event-target="snake-3" class="tool-card tool-card--game">
                     <span class="tool-badge">ALPHA · SPIEL</span>
                     <span class="tool-name">GTA VII Entwickler zittern vor diesem neuen Spiel!</span>
                     <span class="tool-desc">Klassikerneuinterpretation – direkt im Browser spielen</span>
                     <span class="tool-note">⚠ Nur am PC mit Tastatur – läuft nicht auf Handys</span>
                 </a>
-                <a href="https://lincoln-osis.itch.io/asteroid-clone" class="tool-card tool-card--game" target="_blank" rel="noopener">
+                <a href="https://lincoln-osis.itch.io/asteroid-clone" data-umami-event="tile-click" data-umami-event-target="asteroid-clone" class="tool-card tool-card--game" target="_blank" rel="noopener">
                     <span class="tool-badge">NEU · SPIEL</span>
                     <span class="tool-name">Asteroid-Clone</span>
                     <span class="tool-desc">Asteroids mit echter Physik, Alien-Jägern &amp; Warp-Sprüngen – direkt im Browser spielen ↗</span>
                     <span class="tool-note">⚠ Nur am PC mit Tastatur – läuft nicht auf Handys</span>
                 </a>
-                <a href="https://lincoln-osis.itch.io/cicindela" class="tool-card tool-card--game" target="_blank" rel="noopener">
+                <a href="https://lincoln-osis.itch.io/cicindela" data-umami-event="tile-click" data-umami-event-target="cicindela" class="tool-card tool-card--game" target="_blank" rel="noopener">
                     <span class="tool-badge">NEU · SPIEL</span>
                     <span class="tool-name">Cicindela</span>
                     <span class="tool-desc">Gemütlicher Cyberpunk-Städtebau in unberührter Natur – Wald- und Wüsteninseln, Luftschiffe, Wetter ↗</span>
                     <span class="tool-note">💻 Download für Windows (64-bit)</span>
                 </a>
-                <a href="https://lincoln-osis.itch.io/oxcart-mania" class="tool-card tool-card--game" target="_blank" rel="noopener">
+                <a href="https://lincoln-osis.itch.io/oxcart-mania" data-umami-event="tile-click" data-umami-event-target="oxcart-mania" class="tool-card tool-card--game" target="_blank" rel="noopener">
                     <span class="tool-badge">ALPHA · SPIEL</span>
                     <span class="tool-name">Oxcart Mania</span>
                     <span class="tool-desc">Mittelalterlicher Städtebau, bei dem jede Ware per Ochsenkarren über die Straße muss – Warenketten, Forschung, Stau ↗</span>
                     <span class="tool-note">💻 Download für Windows (64-bit)</span>
                 </a>
-                <a href="/skat/" class="tool-card tool-card--game">
+                <a href="/skat/" data-umami-event="tile-click" data-umami-event-target="skat" class="tool-card tool-card--game">
                     <span class="tool-badge">NEU · SPIEL</span>
                     <span class="tool-name">Skat</span>
                     <span class="tool-desc">Skat gegen zwei Computergegner – reizen, drücken, ansagen, mit Preisskat-Liste nach Seeger-Fabian</span>
                     <span class="tool-note">📱 Direkt im Browser, auch am Handy</span>
                 </a>
-                <a href="/kuligames/" class="tool-card tool-card--game">
+                <a href="/kuligames/" data-umami-event="tile-click" data-umami-event-target="kuligames" class="tool-card tool-card--game">
                     <span class="tool-badge">NEU · SPIEL</span>
                     <span class="tool-name">Kuligames</span>
                     <span class="tool-desc">Acht Arcade-Klassiker, mit Kuli und Textmarker ins Schulheft gekritzelt</span>
@@ -917,8 +919,8 @@
                 <div class="news-tools">
                     <span class="eve-panel-meta news-edition"></span>
                     <div class="lang-switch" role="group" aria-label="Sprache / Language">
-                        <button type="button" data-lang="de">DE</button>
-                        <button type="button" data-lang="en">EN</button>
+                        <button type="button" data-lang="de" data-umami-event="news-language" data-umami-event-language="de">DE</button>
+                        <button type="button" data-lang="en" data-umami-event="news-language" data-umami-event-language="en">EN</button>
                     </div>
                 </div>
             </div>
@@ -942,8 +944,8 @@
                 <div class="news-tools">
                     <span class="eve-panel-meta news-edition"></span>
                     <div class="lang-switch" role="group" aria-label="Sprache / Language">
-                        <button type="button" data-lang="de">DE</button>
-                        <button type="button" data-lang="en">EN</button>
+                        <button type="button" data-lang="de" data-umami-event="news-language" data-umami-event-language="de">DE</button>
+                        <button type="button" data-lang="en" data-umami-event="news-language" data-umami-event-language="en">EN</button>
                     </div>
                 </div>
             </div>
@@ -1052,6 +1054,8 @@
 
         const layout = (i) => i === 0 ? "col-lead" : i === 1 ? "col-side" : "col-4";
 
+        const stat = (a, channel) => { a.dataset.umamiEvent = "news-click"; a.dataset.umamiEventChannel = channel; };   // Statistik: nur der Kanal
+
         function renderSection(sec) {
             const t = T[lang], data = sec.data;
             if (!data) return;
@@ -1079,13 +1083,13 @@
                 meta.append(el("span", null, tag ? `${src} // ${tag}` : src),
                             el("span", null, ago(it.date)));
                 const h = el(i === 0 ? "h2" : "h3");
-                if (url) { const a = el("a", null, txt.title); a.href = url; a.target = "_blank"; a.rel = "noopener"; h.append(a); }
+                if (url) { const a = el("a", null, txt.title); a.href = url; a.target = "_blank"; a.rel = "noopener"; stat(a, sec.channel); h.append(a); }
                 else h.textContent = txt.title;
                 body.append(meta, h, el("p", null, txt.teaser));
                 card.append(body);
                 if (url) {
                     const wrap = el("div"), a = el("a", "eve-btn", t.more + " ↗");
-                    a.href = url; a.target = "_blank"; a.rel = "noopener"; wrap.append(a); card.append(wrap);
+                    a.href = url; a.target = "_blank"; a.rel = "noopener"; stat(a, sec.channel); wrap.append(a); card.append(wrap);
                 }
                 return card;
             }));
