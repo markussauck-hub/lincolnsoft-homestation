@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Kritzelmonster auf Karopapier</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f6f2e4}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="kuli.js"></script>
+<script src="spiel.js"></script>
+<script>
+'use strict';
+const { BLUE, RED, GREEN, TAU, rand, pick, setSeed, ink, ring, write, scratch } = Kuli;
+const { lila } = Spiel.FARBEN;
+// c = Schrift und Fetzen, n = Textmarker, box = ausgemalte Fläche
+const KINDS = [{ p: 30, c: lila, n: '#cf9bff', box: [-10, -10, 20, 19] }, { p: 20, c: GREEN, n: '#8bf75a', box: [-13, -10, 26, 16] }, { p: 10, c: BLUE, n: '#7fa8ff', box: [-15, -11, 30, 19] }];
+const PINK = '#ff7fae';
+let mons = [], ox = 0, oy = 0, dir = 1, stepT = 0, beat = 0, total = 1, shots = [], bombs = [], bombT = 1, rubber = [];
+let px = 0, safe = 0, cool = 0, plane = null, planeT = 15, touching = false, goal = null;
+
+const G = Spiel({
+  id: 'invaders', nr: 7, titel: 'KRITZELMONSTER', gross: 62, fach: 'Geschichte, 1. Stunde', field: Spiel.breit,
+  hilfe: ['Pfeile oder A und D: laufen    Leertaste: schießen'], hilfeTouch: ['Finger ziehen: laufen', 'Geschossen wird dabei von allein'],
+  start: () => { touching = false; goal = null; setup(); }, update, draw,
+  note: () => G.level >= 6 ? 'Note: 1 (mit Sternchen)' : G.level >= 4 ? 'Note: 2' : G.level >= 3 ? 'Note: 3' : G.level >= 2 ? 'Note: 4' : 'Note: 5, bitte üben!',
+  icon: () => drawPencil(0, 0, .72),
+  pointer: (type, x) => { touching = type === 'down' || (type === 'move' && touching); goal = touching ? x : null; },
+  bild: bl => KINDS.forEach((k, i) => { setSeed(80 + i + bl); drawMonster((i - 1) * 90, 0, i, Math.floor(G.time * 2) % 2, 1.5); })
+});
+const { ctx } = G, W = () => G.size.cols * 24, H = 528, PY = H - 34, BUNKER = H - 136, C = 12;
+
+function setup() {
+  const n = W() > 600 ? 10 : 6, rows = G.level < 3 ? 4 : 5;
+  mons = []; ox = 40; oy = 0; dir = 1; stepT = 0; beat = 0; shots = []; bombs = []; bombT = 1.5; plane = null; planeT = rand(12, 20);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < n; c++) mons.push({ x: c * 58, y: 74 + r * 44, k: r === 0 ? 0 : r < 3 ? 1 : 2, id: r * 20 + c + 1 });
+  oy = Math.min(G.level - 1, 4) * 16; total = mons.length;
+  rubber = [];                                   // Radiergummis als Deckung, aus Bröseln zu 12 x 12
+  const m = W() > 600 ? 4 : 3, gap = W() / m;
+  for (let i = 0; i < m; i++) for (let y = 0; y < 3; y++) for (let x = 0; x < 7; x++) if (!(y === 2 && x > 1 && x < 5)) rubber.push({ x: Math.round((gap * (i + .5) - 42) / C) * C + x * C, y: BUNKER + y * C });
+  px = W() / 2; safe = 1.5; cool = 0;
+}
+const at = m => [m.x + ox, m.y + oy];
+function crumble(x, y, r) {
+  const n = rubber.length;
+  rubber = rubber.filter(c => Math.hypot(c.x + 6 - x, c.y + 6 - y) > r);
+  if (n !== rubber.length) { G.boom(x, y, 4, RED); scratch(1100, .05, .15); return true; }
+}
+function marchStep() {
+  beat++; scratch(beat % 2 ? 190 : 150, .07, .3);
+  const xs = mons.map(m => m.x + ox), lo = Math.min(...xs), hi = Math.max(...xs);
+  if ((dir > 0 && hi + 13 > W() - 24) || (dir < 0 && lo - 13 < 24)) { dir = -dir; oy += 20; } else ox += dir * 13;
+  for (const m of mons) {
+    const [x, y] = at(m);
+    if (y + 16 > BUNKER) rubber = rubber.filter(c => Math.abs(c.x + 6 - x) > 22 || Math.abs(c.y + 6 - y) > 20);
+    if (G.lives && y + 16 > PY - 14) { G.say('ZU SPÄT!', x, y - 30, RED, 38); G.lives = 0; }
+  }
+  if (!G.lives) G.over();
+}
+function ouch() {
+  G.boom(px, PY, 20, RED); G.smudge(px, PY, 26, RED, .2); G.say('AUTSCH!', px, PY - 44, RED, 36); scratch(400, .12, .45, 6);
+  bombs = []; safe = 2.2;
+  if (--G.lives <= 0) G.over();
+}
+function update(dt) {
+  if (G.keys.left) px -= 330 * dt;
+  if (G.keys.right) px += 330 * dt;
+  if (goal !== null) px += Math.max(-430 * dt, Math.min(430 * dt, goal - px));
+  px = Math.max(16, Math.min(W() - 16, px)); safe -= dt; cool -= dt;
+  if ((G.keys.fire || G.keys.up || touching) && cool <= 0 && shots.length < 3) { shots.push({ x: px, y: PY - 24 }); cool = .36; scratch(2500, .06, .2); }
+
+  if ((stepT += dt) > Math.max(.05, (.07 + .5 * mons.length / total) * (1 - .06 * Math.min(G.level - 1, 8)))) { stepT = 0; marchStep(); if (G.state !== 'play') return; }
+
+  if ((bombT -= dt) <= 0 && mons.length) {       // nur wer freie Bahn hat, wirft
+    const m = pick(mons), low = mons.filter(q => q.x === m.x).sort((a, b) => b.y - a.y)[0], [x, y] = at(low);
+    bombs.push({ x, y: y + 16, id: Math.floor(rand(1, 1e5)) }); bombT = rand(.5, 1.5) / (1 + G.level * .1);
+  }
+  if (!plane && (planeT -= dt) <= 0) { const l = Math.random() < .5; plane = { x: l ? 10 : W() - 10, d: l ? 1 : -1 }; }
+  if (plane) { plane.x += plane.d * 125 * dt; if (plane.x < 0 || plane.x > W()) { plane = null; planeT = rand(14, 24); } }
+
+  for (const s of shots) {
+    s.y -= 540 * dt;
+    if (s.y < 6 || crumble(s.x, s.y, 9)) { s.gone = true; continue; }
+    if (plane && Math.abs(s.x - plane.x) < 24 && Math.abs(s.y - 32) < 16) {
+      const p = pick([100, 150, 200, 300]); G.score += p; G.boom(plane.x, 32, 14, RED); G.say('+' + p, plane.x, 60, RED, 32); scratch(700, .1, .4, 5);
+      plane = null; planeT = rand(14, 24); s.gone = true; continue;
+    }
+    const i = mons.findIndex(m => { const [x, y] = at(m); return Math.abs(s.x - x) < 20 && Math.abs(s.y - y) < 17; });
+    if (i >= 0) {
+      const m = mons[i], [x, y] = at(m), k = KINDS[m.k]; mons.splice(i, 1); s.gone = true; G.score += k.p;
+      G.boom(x, y, 9, k.c); G.smudge(x, y, 17, k.n, .3); scratch(600, .08, .32, 3);
+      if (Math.random() < .15) G.say(pick(['PLATSCH!', 'PENG!', 'BÄH!', 'UFF!']), x, y, k.c);
+    }
+  }
+  for (const b of bombs) {
+    b.y += (165 + G.level * 12) * dt;
+    if (b.y > H - 8 || crumble(b.x, b.y, 13)) b.gone = true;
+    else if (safe <= 0 && Math.abs(b.x - px) < 13 && Math.abs(b.y - PY) < 24) { b.gone = true; ouch(); if (G.state !== 'play') return; }
+  }
+  shots = shots.filter(s => !s.gone); bombs = bombs.filter(b => !b.gone);
+  if (!mons.length) { G.score += 100; G.level++; G.newPage(setup); }
+}
+
+// ---------- Zeichnen ----------
+// Textmarker: breite, durchsichtige Striche. Wo sie sich überlappen, wird es dunkler.
+// mess = wie weit schlampig über den Umriss hinaus gemalt wird
+function marker(x, y, w, h, s, color, alpha, mess) {
+  const g = G.ctx, long = w >= h, len = long ? w : h, j = a => Kuli.jit(a);
+  const past = () => s * mess * (Kuli.rnd() < .45 ? .1 + Kuli.rnd() * .17 : Kuli.rnd() * .07);   // meist knapp, öfter mal deutlich drüber
+  g.save(); g.translate(x, y); if (!long) g.transform(0, 1, 1, 0, 0, 0);
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = color;
+  const top = past() * .6, low = past() * .6, e = s * .05;
+  for (const [t, b] of [[-top, s * .57], [s * .44, s + low]]) {   // zwei Bahnen pro Kästchenbreite
+    const l = -past(), q = len + past(), tilt = j(s * .06 * mess);
+    g.globalAlpha = alpha * (.82 + Kuli.rnd() * .18);
+    g.beginPath(); g.moveTo(l, t + tilt); g.quadraticCurveTo(len / 2, t + j(e), q, t - tilt);
+    g.lineTo(q - s * .06, b - tilt); g.quadraticCurveTo(len / 2, b + j(e), l - s * .04, b + tilt); g.closePath(); g.fill();
+  }
+  g.globalAlpha = alpha * .35;                   // beim Absetzen bleibt mehr Farbe stehen
+  g.fillRect(len - s * .13, s * .04, s * .11, s * .9);
+  g.restore();
+}
+// Fläche mit festem Muster ausmalen, danach wackelt der Kuli normal weiter
+function paint(seed, x, y, w, h, color, alpha = .76, mess = .8) {
+  const next = Kuli.rnd() * 1e6; setSeed(seed); marker(x, y, w, h, Math.min(w, h), color, alpha, mess); setSeed(next);
+}
+function drawPencil(x, y, k) {
+  const c = G.ctx, o = { w: 1.7, wob: .7, over: 2 };
+  c.save(); c.translate(x, y); c.scale(k, k);
+  paint(43, -9, -8, 18, 24, '#ffd84a', .7, .6);
+  ink(c, [[-9, -8], [-9, 16], [9, 16], [9, -8]], false, o); ink(c, [[-9, -8], [0, -26], [9, -8], [-9, -8]], false, o);
+  ink(c, [[-3, -8], [-3, 16]], false, { ...o, w: 1, passes: 1 }); ink(c, [[3, -8], [3, 16]], false, { ...o, w: 1, passes: 1 });
+  ink(c, [[-3, -20], [0, -26], [3, -20], [-3, -20]], false, { ...o, w: 2.4 });
+  c.restore();
+}
+function drawMonster(x, y, k, f, s = 1, id = k + 1) {
+  const c = G.ctx, o = { color: BLUE, w: 1.7, wob: .9, over: 2 }, l = (p, z, q) => ink(c, p, !!z, { ...o, ...q });
+  c.save(); c.translate(x, y); c.scale(s, s);
+  const d = f ? 3 : -3;
+  paint(id * 29 + 7, ...KINDS[k].box, KINDS[k].n);
+  if (k === 0) {                                 // Glubschauge
+    l([[-9, 9], [-11, -3], [0, -13], [11, -3], [9, 9]], 1); l(ring(0, -2, 5, 5, 7), 1); l(ring(0, -1, 1.5, 1.5, 4), 1, { w: 2 });
+    l([[-7, 9], [-7 - d, 16]]); l([[0, 9], [d, 16]]); l([[7, 9], [7 + d, 16]]);
+  } else if (k === 1) {                          // Krabbe
+    l([[-12, 6], [-13, -4], [-6, -10], [6, -10], [13, -4], [12, 6]], 1); for (const q of [-5, 5]) l(ring(q, -3, 2, 2, 5), 1, { w: 1.6, wob: .4 });
+    l([[-6, 2], [-2, 4], [2, 2], [6, 4]], 0, { w: 1.3 }); l([[-13, -2], [-19, -2 - d * 2]]); l([[13, -2], [19, -2 - d * 2]]);
+    l([[-7, 6], [-10 + d, 14]]); l([[7, 6], [10 - d, 14]]); l([[-5, -10], [-9, -16]]); l([[5, -10], [9, -16]]);
+  } else {                                       // Klecks mit Zähnen
+    l([[-15, 8], [-14, -6], [-5, -12], [6, -12], [14, -5], [15, 8]], 1); for (const q of [-6, 5]) l([[q - 2, -6], [q + 2, -3]], 0, { w: 2.2, wob: .4 });
+    l([[-9, 3], [-6, 0], [-3, 3], [0, 0], [3, 3], [6, 0], [9, 3]], 0, { w: 1.3 }); l([[-11, 8], [-13 + d, 15]]); l([[-3, 8], [-3 - d, 14]]); l([[4, 8], [4 + d, 14]]); l([[11, 8], [13 - d, 15]]);
+  }
+  c.restore();
+}
+function draw(bl) {
+  const has = new Set(rubber.map(c => c.x + ',' + c.y));
+  for (const c of rubber) if (!has.has((c.x - C) + ',' + c.y)) {   // jede Reihe Brösel ist ein Strich
+    let e = 1; while (has.has((c.x + e * C) + ',' + c.y)) e++;
+    paint(c.x * 3 + c.y * 7, c.x, c.y, e * C, C, PINK, .7, 1);
+  }
+  for (const c of rubber) {
+    setSeed(c.x * 3 + c.y * 7);
+    for (const [dx, dy, a, b] of [[0, -C, [0, 0], [C, 0]], [0, C, [0, C], [C, C]], [-C, 0, [0, 0], [0, C]], [C, 0, [C, 0], [C, C]]])
+      if (!has.has((c.x + dx) + ',' + (c.y + dy))) ink(ctx, [[c.x + a[0], c.y + a[1]], [c.x + b[0], c.y + b[1]]], false, { w: 1.7, wob: .8, passes: 1, over: 2 });
+  }
+  for (const m of mons) { const [x, y] = at(m); setSeed(m.id * 13 + bl); drawMonster(x, y, m.k, beat % 2, 1, m.id); }
+  if (plane) {                                   // Papierflieger
+    setSeed(70 + bl); ctx.save(); ctx.translate(plane.x, 32); ctx.scale(plane.d, 1); const o = { w: 1.8, wob: .8 };
+    paint(47, -17, -8, 32, 14, '#ffb03b');
+    ink(ctx, [[24, 0], [-20, -12], [-10, 0], [-20, 9]], true, o); ink(ctx, [[24, 0], [-10, 0]], false, o); ctx.restore();
+  }
+  for (const s of shots) { setSeed(Math.floor(s.x) + bl); ink(ctx, [[s.x, s.y], [s.x, s.y + 13]], false, { w: 2.8, wob: .6 }); }
+  for (const b of bombs) { setSeed(b.id + bl); ink(ctx, [[b.x, b.y - 12], [b.x + 4, b.y - 7], [b.x - 4, b.y - 2], [b.x + 4, b.y + 3], [b.x, b.y + 8]], false, { color: RED, w: 2, wob: .7 }); }
+  if (G.state !== 'over' && !(safe > 0 && G.state === 'play' && Math.floor(G.time * 8) % 2)) { setSeed(60 + bl); drawPencil(px, PY, 1); }
+}
+</script>
+</body>
+</html>

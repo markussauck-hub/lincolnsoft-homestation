@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Klötzchen auf Karopapier</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f6f2e4}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="kuli.js"></script>
+<script src="spiel.js"></script>
+<script>
+'use strict';
+const { BLUE, RED, GREEN, rand, pick, setSeed, ink, write, scratch } = Kuli;
+const { orange } = Spiel.FARBEN;
+const COLS = 10, ROWS = 20;
+// n = Kantenlänge der Drehbox, c = Textmarkerfarbe, p = Kästchen darin
+const PIECES = [
+  { n: 4, c: '#5fdcff', p: [[0, 1], [1, 1], [2, 1], [3, 1]] }, { n: 2, c: '#fff02e', p: [[0, 0], [1, 0], [0, 1], [1, 1]] },
+  { n: 3, c: '#cf9bff', p: [[1, 0], [0, 1], [1, 1], [2, 1]] }, { n: 3, c: '#8bf75a', p: [[1, 0], [2, 0], [0, 1], [1, 1]] },
+  { n: 3, c: '#ff7fae', p: [[0, 0], [1, 0], [1, 1], [2, 1]] }, { n: 3, c: '#7fa8ff', p: [[0, 0], [0, 1], [1, 1], [2, 1]] },
+  { n: 3, c: '#ffb03b', p: [[2, 0], [0, 1], [1, 1], [2, 1]] }
+];
+let board = [], cur = null, next = null, bag = [], lines = 0, fallT = 0, lockT = 0, resets = 0, holdT = 0, clearing = null, nr = 1, swipe = null;
+
+const G = Spiel({
+  id: 'tetris', nr: 8, side: 150, titel: 'KLÖTZCHEN', gross: 86, fach: 'Geometrie, 6. Stunde',
+  // hochkant am Handy: ein Kästchen = 2 x 2 Karos
+  field: (W, H) => W < 900 && H >= 1130 ? { cols: COLS, rows: ROWS, cell: 48, top: 156 } : { cols: COLS, rows: ROWS, cell: 24, top: 108 },
+  hilfe: ['Links, rechts, runter: schieben    Hoch: drehen', 'Leertaste: fallen lassen'], hilfeTouch: ['Wischen: schieben    Tippen: drehen', 'Schnell nach unten wischen: fallen lassen'],
+  start: setup, update, draw, sub: () => 'Reihen: ' + lines, ende: () => 'Blatt voll!',
+  note: () => lines >= 60 ? 'Note: 1 (mit Sternchen)' : lines >= 35 ? 'Note: 2' : lines >= 18 ? 'Note: 3' : lines >= 6 ? 'Note: 4' : 'Note: 5, bitte üben!',
+  press: k => {
+    if (!cur) return;
+    if (k === 'left' || k === 'right') { shift(k === 'left' ? -1 : 1); holdT = -.17; }
+    else if (k === 'up') rotate(); else if (k === 'fire') drop();
+  },
+  pointer: gesture,
+  bild: bl => [2, 0, 6].forEach((t, i) => { const q = PIECES[t]; G.ctx.save(); G.ctx.translate([-150, -48, 90][i], -24); drawCells(q.p.map(p => ({ x: p[0], y: p[1], c: q.c, id: 1 })), 24, bl + i * 50); G.ctx.restore(); }),
+  hud: (bl, v) => {
+    if (!next) return;
+    const narrow = page.W < 900, s = narrow ? 20 : 24, q = PIECES[next.t], x = narrow ? page.W / 2 + 10 - q.n * s / 2 + 20 : v.x + v.w * v.k + 45, y = narrow ? 92 : 168;
+    setSeed(52 + bl);
+    if (!narrow) write(ctx, 'Nächster:', x - 5, 138, 23);
+    ctx.save(); ctx.translate(x, y); drawCells(q.p.map(p => ({ x: p[0], y: p[1], c: q.c, id: 1 })), s, bl + 77); ctx.restore();
+  }
+});
+const { ctx, page } = G;
+const cells = (p = cur) => p.p.map(q => [q[0] + p.x, q[1] + p.y]);
+const fits = p => cells(p).every(([x, y]) => x >= 0 && x < COLS && y < ROWS && (y < 0 || !board[y][x]));
+const tempo = () => Math.max(.055, .8 * Math.pow(.83, G.level - 1));
+
+function setup() { board = Array.from({ length: ROWS }, () => Array(COLS).fill(null)); bag = []; lines = 0; clearing = null; swipe = null; next = draught(); spawn(); }
+function draught() {                             // alle sieben Steine kommen gleich oft
+  if (!bag.length) { bag = PIECES.map((_, i) => i); for (let i = 6; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } }
+  const t = bag.pop(); return { t, p: PIECES[t].p };
+}
+function spawn() {
+  const q = PIECES[next.t];
+  cur = { t: next.t, p: next.p, n: q.n, c: q.c, x: Math.floor((COLS - q.n) / 2), y: next.t === 0 ? -1 : 0, id: nr++ };
+  next = draught(); fallT = lockT = resets = 0;
+  if (!fits(cur)) { G.say('KEIN PLATZ!', G.view().w / 2, 90, RED, 30); scratch(380, .12, .4, 5); G.over(); }
+}
+function moved() { if (resets++ < 14) lockT = 0; }
+function shift(d) { const p = { ...cur, x: cur.x + d }; if (!fits(p)) return false; cur = p; moved(); scratch(1500, .03, .08); return true; }
+function rotate() {
+  const p = cur.p.map(q => [cur.n - 1 - q[1], q[0]]);
+  for (const [x, y] of [[0, 0], [-1, 0], [1, 0], [0, -1], [-2, 0], [2, 0]]) {   // an der Wand etwas wegrücken
+    const q = { ...cur, p, x: cur.x + x, y: cur.y + y };
+    if (fits(q)) { cur = q; moved(); scratch(1900, .05, .14); return; }
+  }
+}
+function fall() { const p = { ...cur, y: cur.y + 1 }; if (!fits(p)) return false; cur = p; return true; }
+function drop() { let n = 0; while (fall()) n++; G.score += n * 2; lock(); }
+function lock() {
+  scratch(330, .07, .35);
+  for (const [x, y] of cells()) if (y >= 0) board[y][x] = { c: cur.c, id: cur.id };
+  const top = cells().every(c => c[1] < 0); cur = null; swipe = null;
+  if (top) { G.over(); return; }
+  const rows = board.map((r, y) => r.every(Boolean) ? y : -1).filter(y => y >= 0);
+  if (rows.length) { clearing = { rows, t: 0 }; scratch(1300, .1, .4, 2 + rows.length); } else spawn();
+}
+function finishRows() {
+  const s = G.size.cell, n = clearing.rows.length, y = clearing.rows[0] * s;
+  for (const r of clearing.rows) { for (let x = 1; x < COLS; x += 3) G.boom(x * s, (r + .5) * s, 2, pick([RED, BLUE, GREEN, orange])); board.splice(r, 1); board.unshift(Array(COLS).fill(null)); }
+  G.score += [0, 100, 300, 500, 800][n] * G.level; lines += n;
+  if (n > 1) G.say(['', '', 'DOPPELT!', 'DREIFACH!', 'VIERFACH!'][n], G.view().w / 2, y, RED, 28);
+  const l = 1 + Math.floor(lines / 10);
+  if (l > G.level) { G.level = l; G.say('SCHNELLER!', G.view().w / 2, G.view().h / 2, GREEN, 30); }
+  clearing = null; spawn();
+}
+function update(dt) {
+  if (clearing) { if ((clearing.t += dt) > .42) finishRows(); return; }
+  if (!cur) return;
+  const d = G.keys.left ? -1 : G.keys.right ? 1 : 0;
+  if (!d) holdT = -.17; else if ((holdT += dt) > .045) { holdT = 0; shift(d); }
+  fallT += dt; const s = G.keys.down ? Math.min(.045, tempo()) : tempo();
+  while (fallT >= s) { fallT -= s; if (!fall()) { fallT = 0; break; } if (G.keys.down) G.score++; }
+  if (fits({ ...cur, y: cur.y + 1 })) { if (lockT > 0 && resets >= 14) lockT = .45; else lockT = 0; }
+  else if ((lockT += dt) > .45) lock();
+}
+function gesture(type, x, y, down) {
+  const s = G.size.cell;
+  if (type === 'down') { swipe = { x, y, x0: x, y0: y, t: G.time, used: false }; return; }
+  if (!swipe || !cur || !down && type === 'move') return;
+  if (type === 'up') {
+    const fast = G.time - swipe.t < .28;
+    if (fast && y - swipe.y0 > s * 2 && y - swipe.y0 > Math.abs(x - swipe.x0) * 1.5) drop();
+    else if (!swipe.used && Math.hypot(x - swipe.x0, y - swipe.y0) < s * .6) rotate();
+    swipe = null; return;
+  }
+  if (type === 'cancel') { swipe = null; return; }
+  while (Math.abs(x - swipe.x) >= s) { const d = Math.sign(x - swipe.x); swipe.x += d * s; swipe.used = true; if (!shift(d)) break; }
+  if (G.time - swipe.t >= .28) while (y - swipe.y >= s) { swipe.y += s; swipe.used = true; if (!fall()) break; }
+}
+
+// ---------- Zeichnen ----------
+// Textmarker: breite, durchsichtige Striche. Wo sie sich überlappen, wird es dunkler.
+// mess = wie weit schlampig über den Umriss hinaus gemalt wird
+function marker(x, y, w, h, s, color, alpha, mess) {
+  const g = G.ctx, long = w >= h, len = long ? w : h, j = a => Kuli.jit(a);
+  const past = () => s * mess * (Kuli.rnd() < .45 ? .1 + Kuli.rnd() * .17 : Kuli.rnd() * .07);   // meist knapp, öfter mal deutlich drüber
+  g.save(); g.translate(x, y); if (!long) g.transform(0, 1, 1, 0, 0, 0);
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = color;
+  const top = past() * .6, low = past() * .6, e = s * .05;
+  for (const [t, b] of [[-top, s * .57], [s * .44, s + low]]) {   // zwei Bahnen pro Kästchenbreite
+    const l = -past(), q = len + past(), tilt = j(s * .06 * mess);
+    g.globalAlpha = alpha * (.82 + Kuli.rnd() * .18);
+    g.beginPath(); g.moveTo(l, t + tilt); g.quadraticCurveTo(len / 2, t + j(e), q, t - tilt);
+    g.lineTo(q - s * .06, b - tilt); g.quadraticCurveTo(len / 2, b + j(e), l - s * .04, b + tilt); g.closePath(); g.fill();
+  }
+  g.globalAlpha = alpha * .35;                   // beim Absetzen bleibt mehr Farbe stehen
+  g.fillRect(len - s * .13, s * .04, s * .11, s * .9);
+  g.restore();
+}
+function drawCells(list, s, bl, ghost) {
+  const map = new Map(list.map(c => [c.x + ',' + c.y, c.id])), stones = new Map();
+  for (const c of list) { if (!stones.has(c.id)) stones.set(c.id, []); stones.get(c.id).push(c); }
+  for (const [id, q] of stones) {                // ein Strich pro Reihe des Steins, längs zur langen Seite
+    const xs = q.map(c => c.x), ys = q.map(c => c.y), up = Math.max(...ys) - Math.min(...ys) > Math.max(...xs) - Math.min(...xs);
+    const m = up ? 'y' : 'x', n = up ? 'x' : 'y', o = q.slice().sort((a, b) => a[n] - b[n] || a[m] - b[m]);
+    let i = 0, k = 0;
+    while (i < o.length) {
+      let e = i; while (o[e + 1] && o[e + 1][n] === o[i][n] && o[e + 1][m] === o[e][m] + 1) e++;
+      const l = (e - i + 1) * s; setSeed(id * 17 + k++ * 5 + 3);   // Farbe wackelt nicht, nur der Kuli
+      marker(o[i].x * s, o[i].y * s, up ? s : l, up ? l : s, s, o[i].c, ghost ? .28 : .76, ghost ? .3 : 1);
+      i = e + 1;
+    }
+  }
+  for (const c of list) {
+    const x = c.x * s, y = c.y * s, g = (dx, dy) => map.get((c.x + dx) + ',' + (c.y + dy));
+    setSeed(c.x * 31 + c.y * 57 + 11 + bl);
+    const o = { color: BLUE, w: ghost ? 1 : s > 30 ? 2.2 : 1.8, wob: .8, over: 2, passes: 1, alpha: ghost ? .4 : 1 };
+    if (g(0, -1) !== c.id) ink(G.ctx, [[x, y], [x + s, y]], false, o);
+    if (g(-1, 0) !== c.id) ink(G.ctx, [[x, y], [x, y + s]], false, o);
+    if (g(0, 1) === undefined) ink(G.ctx, [[x, y + s], [x + s, y + s]], false, o);
+    if (g(1, 0) === undefined) ink(G.ctx, [[x + s, y], [x + s, y + s]], false, o);
+  }
+}
+function draw(bl, v) {
+  const s = G.size.cell, list = [];
+  board.forEach((r, y) => r.forEach((c, x) => { if (c) list.push({ x, y, c: c.c, id: c.id }); }));
+  drawCells(list, s, bl);
+  if (cur) {
+    let g = cur; while (fits({ ...g, y: g.y + 1 })) g = { ...g, y: g.y + 1 };
+    const to = p => cells(p).filter(c => c[1] >= 0).map(([x, y]) => ({ x, y, c: cur.c, id: cur.id }));
+    if (g.y > cur.y) drawCells(to(g), s, bl, true);
+    drawCells(to(cur), s, bl);
+  }
+  if (clearing) for (const r of clearing.rows) {  // volle Reihe wird rot durchgestrichen
+    const k = Math.min(1, clearing.t / .28), y = (r + .5) * s; setSeed(r * 9 + 5);
+    const p = []; for (let i = 0; i <= 14; i++) p.push([v.w * k * i / 14, y + (i % 2 ? s * .32 : -s * .32)]);
+    ink(ctx, p, false, { color: RED, w: 2.6, wob: 2 });
+  }
+}
+</script>
+</body>
+</html>

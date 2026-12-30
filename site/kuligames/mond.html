@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Mondlander auf Karopapier</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f6f2e4}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none}
+  #touch{display:none;position:fixed;inset:auto 0 14px 0;justify-content:space-between;padding:0 14px 0 64px;pointer-events:none}
+  #touch div{display:flex;gap:10px}
+  #touch button{pointer-events:auto;width:62px;height:62px;border:2px solid #1d3a9e;border-radius:48% 52% 50% 47%;
+    background:#f6f2e4aa;color:#1d3a9e;font:26px "Segoe Print","Bradley Hand",cursive;touch-action:none;user-select:none;-webkit-user-select:none}
+  @media (pointer:coarse){#touch{display:flex}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="touch">
+  <div><button data-k="left" aria-label="Links drehen">↶</button><button data-k="right" aria-label="Rechts drehen">↷</button></div>
+  <div><button data-k="up" aria-label="Schub">▲</button></div>
+</div>
+<script src="kuli.js"></script>
+<script>
+'use strict';
+const { BLUE, RED, GREEN, TAU, rand, pick, turn, setSeed, ink, ring, hatch, scribble, write, scratch } = Kuli;
+const TOUCH = matchMedia('(pointer:coarse)').matches;
+const canvas = document.getElementById('c');
+const page = Kuli.sheet(canvas, null, (g, W, H) => {
+  const ey = W >= 1100 ? 215 : 570, earth = W >= 1100 || H > 1000;   // schmal: unter den Titel, sonst weglassen
+  Kuli.doodles(g, W, H, 5, (x, y, r) => !earth || Math.hypot(x - W + 120, y - ey) > r + 50);
+  if (!earth) return;
+  setSeed(88); g.save(); g.translate(W - 120, ey);   // die Erde, blass am Himmel
+  ink(g, ring(0, 0, 38, 38, 16), true, { alpha: .35, w: 1.6 });
+  for (const p of [[[-26, -20], [-8, -26], [-2, -12], [-14, -2], [-24, -8]], [[4, 2], [20, -6], [28, 8], [14, 24], [6, 14]]]) { hatch(g, p, 34, -30, 5, { color: GREEN, alpha: .25 }); ink(g, p, true, { color: GREEN, alpha: .35, w: 1.4 }); }
+  write(g, 'Erde', 0, 62, 18, { align: 'center', alpha: .4 });
+  g.restore();
+}), ctx = page.ctx;
+
+// ---------- Spielwerte ----------
+const THRUST = 64, SPIN = 2.3, BURN = 8;         // Schub, Drehung pro Sekunde, Sprit pro Sekunde
+const MAX_VY = 40, MAX_VX = 20, MAX_A = .24;     // so sanft muss die Landung sein
+const FEET = [[-17, 17], [17, 17]], HULL = [...FEET, [-10, -11], [10, -11], [0, -16]];
+const gravity = () => Math.min(20.5 + level * 1.3, 34);
+const tank = () => Math.max(75, 103 - level * 2.5);
+
+let state = 'title', paused = false, time = 0, stateT = 0, flipT = 0, flipPage = null;
+let level = 1, score = 0, lives = 3, landings = 0, best = Kuli.loadBest('mond'), record = false;
+let ship = null, fuel = 100, ground = [], pads = [], world = { w: 1280, h: 720 }, gain = '', bits = [], words = [];
+const keys = {};
+
+// ---------- Mondlandschaft ----------
+function makeGround(amp, withPads) {
+  const w = page.W, h = page.H, floor = h - (TOUCH ? 150 : 78);
+  world = { w, h, top: floor - amp };
+  // nur ganze Wellen, damit linker und rechter Rand zusammenpassen
+  const waves = [1, 2, 3, 5, 8].map(n => ({ n, a: rand(.5, 1) / Math.sqrt(n), p: rand(0, TAU) }));
+  const sum = waves.reduce((s, q) => s + q.a, 0);
+  const height = x => floor - amp * (.5 + .5 * waves.reduce((s, q) => s + q.a * Math.sin(q.n * x / w * TAU + q.p), 0) / sum * 1.5);
+  const fit = y => Math.max(floor - amp, Math.min(floor, y));
+  pads = [];
+  if (withPads) {
+    const kinds = [{ m: 1, w: 118 }, { m: 2, w: 84 }, { m: 5, w: 56 }].sort(() => Math.random() - .5), room = (w - 200) / 3;
+    kinds.forEach((k, i) => {
+      const pw = Math.max(k.w - level * 2, 48), x = 130 + room * i + rand(0, room - pw - 10);
+      pads.push({ x, w: pw, m: k.m, y: fit(height(x + pw / 2)) });
+    });
+  }
+  const pts = [];
+  for (let x = 0; x < w - 14; x += rand(26, 44)) if (!pads.some(p => x > p.x - 14 && x < p.x + p.w + 14)) pts.push([x, fit(height(x) + rand(-1, 1) * (8 + Math.min(level, 8) * 2.5))]);
+  for (const p of pads) pts.push([p.x, p.y], [p.x + p.w, p.y]);
+  pts.sort((a, b) => a[0] - b[0]);
+  pts[0][0] = 0; pts.push([w, pts[0][1]]);
+  ground = pts;
+}
+function groundAt(x) {
+  x = (x % world.w + world.w) % world.w;
+  for (let i = 1; i < ground.length; i++) if (x <= ground[i][0]) {
+    const a = ground[i - 1], b = ground[i];
+    return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0] || 1);
+  }
+  return ground[0][1];
+}
+function newShip() {
+  const right = Math.random() < .5;
+  ship = { x: right ? world.w - 230 : 230, y: Math.max(150, world.top - 330), vx: (right ? -1 : 1) * (26 + level * 4), vy: 0, a: 0 };
+  fuel = tank();
+}
+function newPage() {
+  flipPage = page.tearOff(); bits = []; words = [];
+  makeGround(Math.min(page.H * .34, 190 + level * 14), true); newShip();
+  state = 'flip'; flipT = 0; scratch(900, .5, .12);
+}
+function newGame() { level = 1; score = 0; lives = 3; landings = 0; record = false; newPage(); }
+
+// ---------- Eingabe ----------
+const MAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', Space: 'up' };
+function press() {                               // true = Tastendruck war fürs Menü
+  Kuli.initAudio();
+  if (paused) { paused = false; return true; }
+  if (state === 'title' || (state === 'over' && stateT > 1)) { newGame(); return true; }
+  if ((state === 'landed' || state === 'crashed') && stateT > .8) { goOn(); return true; }
+  return false;
+}
+addEventListener('keydown', e => {
+  const k = MAP[e.code];
+  if (k) e.preventDefault();
+  if (e.repeat) return;
+  if (e.code === 'KeyM') Kuli.muted = !Kuli.muted;
+  else if (e.code === 'KeyP' || e.code === 'Escape') { if (state === 'play') paused = !paused; }
+  else if (e.code === 'Space' || e.code === 'Enter') { if (!press() && k) keys[k] = true; }
+  else if (k) keys[k] = true;
+});
+addEventListener('keyup', e => { if (MAP[e.code]) keys[MAP[e.code]] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (state === 'play') paused = true; });
+canvas.addEventListener('pointerdown', press);
+document.querySelectorAll('#touch button').forEach(b => {
+  const k = b.dataset.k;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); if (!press()) keys[k] = true; });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { keys[k] = false; });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+
+// ---------- Ablauf ----------
+function goOn() {
+  if (state === 'landed') { level++; newPage(); }
+  else if (lives > 0) { newShip(); state = 'play'; }
+  else {
+    state = 'over'; stateT = 0;
+    if (score > best) { best = score; record = true; Kuli.saveBest('mond', best); }
+  }
+}
+function land(pad) {
+  ship.a = 0; ship.vx = ship.vy = 0; ship.y = pad.y - 17;
+  const n = (100 + Math.round(fuel)) * pad.m;
+  score += n; landings++; gain = `+${n}` + (pad.m > 1 ? ` (x${pad.m})` : '');
+  state = 'landed'; stateT = 0; scratch(1500, .12, .3, 3);
+}
+function crash(why) {
+  for (let i = 0; i < 22; i++) {
+    const a = rand(-Math.PI, 0), v = rand(40, 170);
+    bits.push({ x: ship.x, y: ship.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: rand(0, TAU), l: rand(4, 12), t: rand(.6, 1.3), c: i % 3 ? BLUE : RED, id: i * 31 + 5 });
+  }
+  words.push({ x: Math.max(180, Math.min(world.w - 130, ship.x)), y: Math.max(140, ship.y - 45), s: why, t: 1.5, rot: rand(-.15, .15) });
+  setSeed(Math.floor(rand(1, 1e6)));             // Krater bleibt bis zum Umblättern
+  const f = view(); scribble(page.traces, ship.x * f, ship.y * f, 30, RED, .2, 22);
+  scratch(380, .12, .45, 6);
+  lives--; ship = null; state = 'crashed'; stateT = 0;
+}
+function update(dt) {
+  if (state === 'flip') { flipT += dt / .8; if (flipT >= 1) { state = 'play'; flipPage = null; } return; }
+  stateT += dt;
+  for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 60 * dt; b.a += dt * 3; b.t -= dt; }
+  for (const w of words) w.t -= dt;
+  bits = bits.filter(b => b.t > 0); words = words.filter(w => w.t > 0);
+  if ((state === 'landed' && stateT > 3) || (state === 'crashed' && stateT > 1.7)) goOn();
+  if (state !== 'play') return;
+
+  if (keys.left) ship.a -= SPIN * dt;
+  if (keys.right) ship.a += SPIN * dt;
+  ship.a = Math.max(-1.6, Math.min(1.6, ship.a));
+  ship.burn = keys.up && fuel > 0;
+  if (ship.burn) {
+    fuel = Math.max(0, fuel - BURN * dt);
+    ship.vx += Math.sin(ship.a) * THRUST * dt; ship.vy -= Math.cos(ship.a) * THRUST * dt;
+    if (Math.random() < dt * 11) scratch(520, .1, .09);
+  }
+  ship.vy += gravity() * dt;
+  ship.x = ((ship.x + ship.vx * dt) % world.w + world.w) % world.w;   // links raus, rechts rein
+  ship.y += ship.vy * dt;
+  if (ship.y < 24) { ship.y = 24; ship.vy = Math.max(0, ship.vy); }
+
+  if (!turn(HULL, ship.a).some(p => ship.y + p[1] >= groundAt(ship.x + p[0]))) return;
+  const feet = turn(FEET, ship.a).map(p => ship.x + p[0]);
+  const pad = pads.find(p => feet.every(x => x >= p.x - 3 && x <= p.x + p.w + 3));
+  if (!pad) crash('DANEBEN!');
+  else if (Math.abs(ship.a) > MAX_A) crash('KRUMM!');
+  else if (ship.vy > MAX_VY || Math.abs(ship.vx) > MAX_VX) crash('ZU SCHNELL!');
+  else land(pad);
+}
+
+// ---------- Zeichnen ----------
+const view = () => Math.min(page.W / world.w, page.H / world.h);
+function drawShip(x, y, a, k, bl, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(k, k); setSeed(70 + bl);
+  const cab = [[-10, 2], [-11, -7], [-6, -15], [6, -15], [11, -7], [10, 2]], q = { w: 1.7, wob: .8, over: 2, ...o };
+  hatch(ctx, cab, 15, 0, 4.5, { w: 1, wob: .7 });
+  ink(ctx, cab, true, q); ink(ctx, [[-13, 2], [13, 2], [13, 9], [-13, 9]], true, q);
+  ink(ctx, ring(-2, -6, 3.6, 3.6, 7), true, { ...q, w: 1.3, wob: .4, over: 1 });
+  for (const s of [-1, 1]) { ink(ctx, [[s * 11, 9], [s * 17, 17]], false, q); ink(ctx, [[s * 13, 17], [s * 21, 17]], false, { ...q, wob: .4 }); }
+  ink(ctx, [[-4, 9], [-6, 13], [6, 13], [4, 9]], false, { ...q, w: 1.3 });
+  ctx.restore();
+}
+function drawFlame(bl) {
+  const f = 22 + Math.floor(time * 16) % 3 * 7;
+  ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.a); setSeed(90 + bl);
+  ink(ctx, [[-6, 14], [-5, 14 + f * .6], [-2, 18], [0, 14 + f], [2, 18], [5, 14 + f * .6], [6, 14]], false, { color: RED, w: 1.6 });
+  ctx.restore();
+}
+function drawGround(bl) {
+  setSeed(120 + bl); ink(ctx, ground, false, { w: 2, wob: 1.2, over: 4 });
+  setSeed(121);                                  // Schraffur unter der Kante, steht still
+  for (let x = 8; x < world.w; x += 13) { const y = groundAt(x), l = 12 + Kuli.rnd() * 16; ink(ctx, [[x, y + 5], [x - l * .6, y + 5 + l]], false, { passes: 1, w: 1.1, alpha: .38 }); }
+  pads.forEach((p, i) => {
+    setSeed(140 + i + bl);
+    ink(ctx, [[p.x, p.y], [p.x + p.w, p.y]], false, { color: RED, w: 3.6, wob: 1, over: 2 });
+    for (const x of [p.x, p.x + p.w]) { ink(ctx, [[x, p.y], [x, p.y - 15]], false, { color: RED, w: 1.4, wob: .6 }); ink(ctx, [[x, p.y - 15], [x + 8, p.y - 12], [x, p.y - 9]], false, { color: RED, w: 1.3, wob: .5 }); }
+    write(ctx, 'x' + p.m, p.x + p.w / 2, p.y + 34, 25, { align: 'center', color: RED });
+  });
+}
+function drawAstronaut(bl) {                     // steigt nach der Landung aus und hisst die Flagge
+  const k = Math.min(1, Math.max(0, stateT - .4) / .7); if (!k) return;
+  const x = ship.x + 14 + 26 * k, y = groundAt(x), hop = Math.abs(Math.sin(stateT * 6)) * 7;
+  ctx.save(); ctx.translate(x, y - hop); setSeed(160 + bl);
+  const o = { w: 1.6, wob: .5, over: 1 };
+  ink(ctx, ring(0, -25, 6, 6, 8), true, o); ink(ctx, [[0, -19], [0, -8]], false, o);
+  ink(ctx, [[-6, 0], [0, -8], [6, 0]], false, o); ink(ctx, [[-8, -20], [0, -16], [9, -21]], false, o);
+  ink(ctx, [[9, -8], [9, -40]], false, o); ink(ctx, [[9, -40], [25, -36], [9, -29]], false, { ...o, color: RED });
+  ctx.restore();
+}
+function drawHud(bl) {
+  const W = page.W;
+  setSeed(35 + bl);
+  write(ctx, String(score), 104, 48, 34);
+  for (let i = 0; i < 3; i++) {
+    drawShip(118 + i * 32, 77, 0, .58, bl + i * 13, { passes: 1, w: 2 });
+    if (i >= lives) for (const s of [1, -1]) ink(ctx, [[107 + i * 32, 77 - 11 * s], [129 + i * 32, 77 + 11 * s]], false, { color: RED, w: 2 });
+  }
+  if (ship && (state === 'play' || state === 'flip')) {
+    const vy = Math.round(ship.vy), vx = Math.round(Math.abs(ship.vx));
+    write(ctx, vy < 0 ? 'hoch: ' + -vy : 'runter: ' + vy, 106, 118, 21, { color: vy > MAX_VY ? RED : GREEN });
+    write(ctx, 'seitlich: ' + vx, 106, 146, 21, { color: vx > MAX_VX ? RED : GREEN });
+  }
+  write(ctx, 'Seite ' + level, W - 28, 44, 22, { align: 'right' });
+  write(ctx, 'Rekord ' + best, W - 28, 74, 20, { align: 'right', alpha: .75 });
+  const x = W - 158, low = fuel < 25, c = low ? RED : BLUE, w = 126 * Math.min(1, fuel / 100);   // Tank, wird leer radiert
+  write(ctx, fuel > 0 ? 'Sprit' : 'leer!', x - 10, 104, 21, { align: 'right', color: c });
+  for (let i = 4; i < w; i += 6) ink(ctx, [[x + i - 3, 106], [x + i + 3, 91]], false, { color: c, passes: 1, w: 1.8, wob: .8 });
+  ink(ctx, [[x, 88], [x + 130, 88], [x + 130, 108], [x, 108]], true, { color: c, w: 1.6, wob: .8 });
+  if (Kuli.muted) write(ctx, 'Ton aus', W - 28, 136, 18, { align: 'right', color: RED, alpha: .7 });
+}
+function render() {
+  const bl = Kuli.boil(time), W = page.W, cx = W / 2 + 30, fit = Math.min(1, W / 900), f = view();
+  page.begin();
+  ctx.save(); ctx.scale(f, f);
+  drawGround(bl);
+  if (ship) {
+    if (ship.burn && state === 'play' && !paused) drawFlame(bl);
+    for (const ox of ship.x < 30 ? [0, world.w] : ship.x > world.w - 30 ? [0, -world.w] : [0]) drawShip(ship.x + ox, ship.y, ship.a, 1, bl);
+    if (state === 'landed') drawAstronaut(bl);
+  }
+  for (const b of bits) {
+    setSeed(b.id + bl); const c = Math.cos(b.a) * b.l, s = Math.sin(b.a) * b.l;
+    ink(ctx, [[b.x - c, b.y - s], [b.x + c, b.y + s]], false, { color: b.c, alpha: Math.min(1, b.t * 2), passes: 1, w: 1.9 });
+  }
+  setSeed(33 + bl);
+  for (const w of words) write(ctx, w.s, w.x, w.y, 38, { color: RED, rot: w.rot, align: 'center', alpha: Math.min(1, w.t * 3) });
+  ctx.restore();
+
+  if (state === 'title') {
+    setSeed(41 + bl);
+    write(ctx, 'MONDLANDER', cx, 225, 88 * fit, { align: 'center', rot: -.03 });
+    const u = 300 * fit;
+    ink(ctx, [[cx - u, 262], [cx, 251], [cx + u, 244]], false, { w: 2.6 });
+    ink(ctx, [[cx - u * .9, 271], [cx + u * .9, 254]], false, { w: 2, color: RED });
+    write(ctx, 'Physik, 4. Stunde', cx, 306, 24 * fit, { align: 'center', color: RED, rot: -.02 });
+    write(ctx, 'Lande sanft und gerade auf einer roten Linie!', cx, 362, 25 * fit, { align: 'center', alpha: .85 });
+    write(ctx, 'Leertaste oder antippen zum Starten', cx, 422, 30 * fit, { align: 'center' });
+    write(ctx, TOUCH ? 'Pfeile: drehen und Schub' : 'Links, rechts: drehen    Hoch oder Leertaste: Schub', cx, 466, 22 * fit, { align: 'center', alpha: .75 });
+    if (!TOUCH) write(ctx, 'P: Pause    M: Ton', cx, 498, 22 * fit, { align: 'center', alpha: .75 });
+    if (best) write(ctx, 'Rekord: ' + best, cx, 536, 24 * fit, { align: 'center', color: RED });
+  } else drawHud(bl);
+  if (state === 'landed') {
+    setSeed(44 + bl);
+    write(ctx, 'GELANDET!', cx, 230, 64 * fit, { align: 'center', color: GREEN, rot: -.03 });
+    write(ctx, gain, cx, 280, 32, { align: 'center' });
+  }
+  if (state === 'over') {
+    setSeed(45 + bl);
+    write(ctx, 'Game Over', cx, 270, 78 * fit, { align: 'center', color: RED, rot: -.04 });
+    ink(ctx, [[cx - 210 * fit, 300], [cx + 210 * fit, 284]], false, { color: RED, w: 2.6 });
+    write(ctx, record ? `${score} Punkte, neuer Rekord!` : `${score} Punkte`, cx, 345, 30 * fit, { align: 'center' });
+    write(ctx, landings >= 8 ? 'Note: 1 (mit Sternchen)' : landings >= 5 ? 'Note: 2' : landings >= 3 ? 'Note: 3' : landings ? 'Note: 4' : 'Note: 5, bitte üben!', cx, 390, 25 * fit, { align: 'center', color: RED, rot: .02 });
+    if (stateT > 1) write(ctx, 'Leertaste oder antippen: neues Blatt', cx, 440, 24 * fit, { align: 'center' });
+  }
+  if (paused) {
+    setSeed(47 + bl);
+    write(ctx, 'Pause', cx, 270, 76 * fit, { align: 'center', rot: -.03 });
+    write(ctx, '(Lehrer guckt)', cx, 320, 24 * fit, { align: 'center', color: RED });
+    write(ctx, TOUCH ? 'Antippen: weiter' : 'P oder Leertaste: weiter', cx, 370, 23 * fit, { align: 'center' });
+  }
+  if (state === 'flip' && flipPage) page.flip(flipPage, flipT);
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min((now - last) / 1000 || 0, 1 / 30); last = now;
+  if (!paused) { time += dt; update(dt); }
+  render();
+  requestAnimationFrame(frame);
+}
+makeGround(80, false);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

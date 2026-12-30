@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Kuligames</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f6f2e4}
+  canvas{display:block;width:100vw;height:100vh}
+  nav button{position:fixed;background:none;border:0;padding:0;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f6f2e4}
+  #back{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2;border:0;cursor:pointer;
+    padding:4px 10px 11px;background:#c0262d;
+    clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 8px),0 100%)}
+  #back canvas{width:88px;height:26px}
+  #back:hover,#back:focus-visible{background:#8f1a20}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<nav id="menu" aria-label="Spiele"></nav>
+<button id="back" aria-label="Zurück zum Heft" hidden><canvas width="176" height="52"></canvas></button>
+<script src="kuli.js"></script>
+<script>
+'use strict';
+const { BLUE, RED, TAU, setSeed, ink, ring, write, turn } = Kuli;
+
+// Neues Spiel ins Heft: hier eine Zeile ergänzen. Der Rekord liegt unter kuli-<id>
+// (oder kuli-<rekord>, damit alte Rekorde nach einer Umbenennung bleiben),
+// zahl und leer ersetzen bei Bedarf „Rekord“ und „noch kein Rekord“.
+const GAMES = [
+  { id: 'brocken', file: 'brocken.html', rekord: 'asteroids', name: 'Brocken', fach: 'Mathe', seite: 3, icon: rockIcon },
+  { id: 'snake', file: 'snake.html', name: 'Snake', fach: 'Bio', seite: 7, icon: snakeIcon },
+  { id: 'kaese', file: 'kaese.html', name: 'Käsekästchen', fach: 'Reli', seite: 12, icon: kaeseIcon, zahl: 'Siege:', leer: 'noch kein Sieg' },
+  { id: 'mond', file: 'mond.html', name: 'Mondlander', fach: 'Physik', seite: 19, icon: mondIcon },
+  { id: 'radierer', file: 'radierer.html', rekord: 'breakout', name: 'Radierer', fach: 'Kunst', seite: 23, icon: steinIcon },
+  { id: 'kritzelmonster', file: 'kritzelmonster.html', rekord: 'invaders', name: 'Kritzelmonster', fach: 'Geschichte', seite: 28, icon: monsterIcon },
+  { id: 'kloetzchen', file: 'kloetzchen.html', rekord: 'tetris', name: 'Klötzchen', fach: 'Geometrie', seite: 34, icon: klotzIcon }
+];
+// Textmarker für die Bildchen: ein breiter, durchsichtiger Strich entlang der Punkte
+function mark(g, pts, w, color) {
+  g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = .72; g.strokeStyle = color; g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'butt';
+  g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke(); g.restore();
+}
+// Rechteck in Bahnen ausmalen, leicht schlampig über den Rand. Die Farbe steht still, nur der Kuli wackelt.
+function paint(g, seed, x, y, w, h, color) {
+  const next = Kuli.rnd() * 1e6, n = Math.max(1, Math.round(h / 9)), b = h / n; setSeed(seed);
+  for (let i = 0; i < n; i++) {
+    const m = y + b * (i + .5), t = Kuli.jit(.9);
+    mark(g, [[x - Kuli.rnd() * 4, m + t], [x + w + Kuli.rnd() * 4, m - t]], b + 1.8, color);
+  }
+  setSeed(next);
+}
+function rockIcon(g) {
+  const p = turn([[24, 2], [15, 19], [-3, 24], [-20, 15], [-25, -4], [-12, -22], [8, -19], [21, -13]], CALMT() * .3);
+  g.save(); g.rotate(CALMT() * .3); paint(g, 3, -21, -20, 42, 13, '#7fa8ff'); paint(g, 4, -23, -7, 46, 14, '#7fa8ff'); paint(g, 6, -17, 7, 32, 14, '#7fa8ff'); g.restore();
+  ink(g, p, true, { wob: 1.6, over: 5 }); ink(g, ring(-7, -5, 5, 4, 7), true, { w: 1.2, wob: .6, passes: 1 });
+}
+function snakeIcon(g) {
+  const p = Array.from({ length: 13 }, (_, i) => [-28 + i * 4, Math.sin(i * .9 + CALMT() * 2) * 9]);
+  mark(g, p.map(q => [q[0], q[1] + 1]), 11, '#8bf75a');
+  ink(g, p.map(q => [q[0], q[1] - 4]), false, { wob: .8 }); ink(g, p.map(q => [q[0], q[1] + 4]), false, { wob: .8 });
+  const h = p[12]; paint(g, 5, h[0] - 2, h[1] - 7, 15, 14, '#8bf75a'); ink(g, ring(h[0] + 5, h[1], 8, 7, 8), true, { wob: .6 }); ink(g, ring(h[0] + 7, h[1] - 2, 1.4, 1.4, 5), true, { w: 1.5, wob: .2 });
+  ink(g, [[h[0] + 13, h[1]], [h[0] + 20, h[1] - 2]], false, { color: RED, w: 1.3, wob: .5 });
+}
+function kaeseIcon(g) {
+  paint(g, 9, -20, -20, 20, 20, '#fff02e');
+  for (let x = -20; x <= 20; x += 20) for (let y = -20; y <= 20; y += 20) ink(g, ring(x, y, 1.2, 1.2, 4), true, { w: 2, wob: .4, over: 0 });
+  ink(g, [[-20, -20], [0, -20], [0, 0], [-20, 0]], true, { w: 1.8, wob: .8 });
+  ink(g, [[0, 0], [20, 0], [20, 20]], false, { color: RED, w: 1.8, wob: .8 });
+  ink(g, [[-15, -15], [-5, -5]], false, { w: 1.6, wob: .6 }); ink(g, [[-5, -15], [-15, -5]], false, { w: 1.6, wob: .6 });
+}
+function mondIcon(g) {
+  const y = Math.sin(CALMT() * 1.5) * 3 - 4, o = { w: 1.7, wob: .7, over: 2 };
+  paint(g, 12, -9, y - 15, 18, 15, '#5fdcff'); mark(g, [[0, y + 2], [1, y + 14]], 7, '#ffb03b');
+  ink(g, [[-9, y], [-10, y - 8], [-5, y - 15], [5, y - 15], [10, y - 8], [9, y]], true, o); ink(g, ring(0, y - 7, 3, 3, 6), true, { ...o, w: 1.2 });
+  ink(g, [[-8, y], [-14, y + 9]], false, o); ink(g, [[8, y], [14, y + 9]], false, o);
+  ink(g, [[-4, y + 2], [0, y + 14], [4, y + 2]], false, { ...o, color: RED });
+  ink(g, [[-28, 18], [-18, 22], [18, 22], [28, 15]], false, { ...o, w: 2 });
+}
+function steinIcon(g) {
+  const o = { w: 1.6, wob: .7, over: 2 }, box = (x, y, color) => { paint(g, x + 50, x, y, 17, 9, color); ink(g, [[x, y], [x + 17, y], [x + 17, y + 9], [x, y + 9]], true, o); };
+  box(-27, -21, '#ff7fae'); box(-9, -21, '#7fa8ff'); box(9, -21, '#8bf75a'); box(-18, -11, '#fff02e');
+  const t = CALMT() * 1.3 % 2; ink(g, ring(14 - Math.abs(t - 1) * 14, 12 - (1 - Math.abs(t - 1)) * 13, 4, 4, 7), true, { ...o, w: 1.4 });
+  paint(g, 15, -16, 19, 32, 6, '#ffd84a'); ink(g, [[-16, 19], [16, 19], [16, 25], [-16, 25]], true, o);
+}
+function monsterIcon(g) {
+  const o = { w: 1.8, wob: .8, over: 2 }, d = Math.floor(CALMT() * 2) % 2 ? 4 : -4;
+  paint(g, 18, -17, -15, 34, 23, '#8bf75a');
+  ink(g, [[-17, 8], [-18, -7], [-8, -16], [8, -16], [18, -7], [17, 8]], true, o);
+  for (const x of [-7, 7]) ink(g, ring(x, -6, 3, 3, 6), true, { ...o, w: 1.5 });
+  ink(g, [[-8, 3], [-3, 5], [3, 3], [8, 5]], false, o); ink(g, [[-10, 8], [-13 + d, 19]], false, o); ink(g, [[10, 8], [13 - d, 19]], false, o);
+  ink(g, [[-7, -16], [-11, -24]], false, o); ink(g, [[7, -16], [11, -24]], false, o);
+}
+function klotzIcon(g) {
+  const o = { w: 1.7, wob: .7, over: 2 };
+  const p = [[-8, -20], [8, -20], [8, -4], [24, -4], [24, 12], [-24, 12], [-24, -4], [-8, -4]];
+  paint(g, 21, -8, -20, 16, 16, '#cf9bff'); paint(g, 22, -24, -4, 48, 16, '#cf9bff'); ink(g, p, true, o);
+  for (const x of [-8, 8]) ink(g, [[x, -4], [x, 12]], false, { ...o, passes: 1 }); ink(g, [[-8, -4], [8, -4]], false, { ...o, passes: 1 });
+}
+const CALMT = () => Kuli.CALM ? 0 : time;
+
+let time = 0, active = -1, flipPage = null, flipT = 0, next = null, frameEl = null, best = {};
+const menu = document.getElementById('menu'), back = document.getElementById('back');
+const buttons = GAMES.map((s, i) => {
+  const b = document.createElement('button');
+  b.setAttribute('aria-label', s.name.trim() + ' spielen');
+  b.onmouseenter = b.onfocus = () => { active = i; };
+  b.onmouseleave = b.onblur = () => { if (active === i) active = -1; };
+  b.onclick = () => open(s);
+  menu.append(b);
+  return b;
+});
+// Platz von Zeile i: a und b = linker und rechter Rand, y = Grundlinie, z = Größe.
+// Breit und niedrig: zwei Spalten. Sonst eine Liste, die notfalls zusammenrückt.
+function slot(i, W = page.W, H = page.H) {
+  const n = GAMES.length, two = W >= 1000 && H < 1000;
+  const w = Math.min(W - 140, two ? 1010 : 760), a = Math.max(108, (W + 84 - w) / 2);
+  if (!two) { const step = Math.min(82, (H - 365) / n); return { a, b: a + w, y: 290 + i * step, z: Math.max(.6, step / 82) }; }
+  const per = Math.ceil((n + 1) / 2), cw = (w - 60) / 2, x = a + Math.floor(i / per) * (cw + 60);
+  return { a: x, b: x + cw, y: 300 + (i % per) * Math.min(96, 320 / (per - 1)), z: 1 };
+}
+function place() {
+  const u = page.unit;
+  buttons.forEach((el, i) => { const { a, b, y, z } = slot(i); Object.assign(el.style, { left: a * u + 'px', top: (y - 52 * z) * u + 'px', width: (b - a) * u + 'px', height: 80 * z * u + 'px' }); });
+}
+let page = { W: 1280, H: 720, unit: 1 };
+page = Kuli.sheet(document.getElementById('c'), () => queueMicrotask(place), (g, W, H) => {
+  const all = [...GAMES, 0].map((_, i) => slot(i, W, H)), right = Math.max(...all.map(q => q.b)), low = Math.max(...all.map(q => q.y));
+  Kuli.doodles(g, W, H, 3, (x, y, r) => x < 84 || x - r > right + 16 || y - r > low + 20);
+});
+
+// ---------- Blättern ----------
+function open(s) {
+  if (flipPage) return;
+  Kuli.initAudio(); Kuli.scratch(900, .5, .12);
+  flipPage = page.tearOff(); flipT = 0; next = s; menu.hidden = true;
+}
+function show() {                                // Adresse entscheidet, damit auch „Zurück“ im Browser geht
+  const s = GAMES.find(g => '#' + g.id === location.hash);
+  if (frameEl) { frameEl.remove(); frameEl = null; }
+  flipPage = next = null;
+  menu.hidden = !!s; back.hidden = !s; document.title = s ? s.name.trim() + ' – Kuligames' : 'Kuligames';
+  if (s) {
+    frameEl = document.createElement('iframe');
+    frameEl.title = s.name; frameEl.allow = 'autoplay'; frameEl.src = s.file;
+    frameEl.onload = () => frameEl && frameEl.focus();
+    document.body.append(frameEl);
+  } else {
+    for (const g of GAMES) best[g.id] = Kuli.loadBest(g.rekord || g.id);
+    active = -1; window.focus();
+  }
+}
+{
+  const g = back.firstChild.getContext('2d'); g.scale(2, 2); setSeed(8);
+  write(g, '← Heft', 44, 20, 21, { align: 'center', color: '#fff', alpha: 1 });
+}
+back.onclick = () => { location.hash = ''; };
+addEventListener('hashchange', show);
+addEventListener('keydown', e => {
+  if (frameEl || flipPage) return;
+  const n = e.code.match(/^(?:Digit|Numpad)([1-9])$/);
+  if (n && GAMES[n[1] - 1]) open(GAMES[n[1] - 1]);
+  const d = e.code === 'ArrowDown' ? 1 : e.code === 'ArrowUp' ? -1 : 0;
+  if (d) { e.preventDefault(); buttons[active < 0 ? (d > 0 ? 0 : GAMES.length - 1) : (active + d + GAMES.length) % GAMES.length].focus(); }
+});
+
+// ---------- Zeichnen ----------
+function render() {
+  const g = page.ctx, bl = Kuli.boil(time), cx = page.W / 2 + 42;
+  page.begin();
+  if (flipPage) { page.flip(flipPage, flipT); return; }
+  setSeed(11 + bl);
+  write(g, 'KULIGAMES', cx, 130, 80, { align: 'center', rot: -.02 });
+  ink(g, [[cx - 230, 156], [cx, 149], [cx + 230, 146]], false, { w: 2.6 });
+  ink(g, [[cx - 200, 165], [cx + 210, 154]], false, { w: 2, color: RED });
+  Kuli.oops(g, 'Inhalz', cx - 235, 208, 25, { color: RED });
+  write(g, 'Inhaltsverzeichnis', cx - 115, 210, 28, { color: RED });
+  GAMES.forEach((s, i) => {
+    const { a, b, y, z } = slot(i), w = (b - a) / z, on = active === i;
+    g.save(); g.translate(a, y); g.scale(z, z);
+    g.save(); g.translate(36, -12); setSeed(100 + i + bl); s.icon(g); g.restore();
+    setSeed(200 + i + bl);
+    const end = 84 + write(g, `${i + 1}. ${s.name}`, 84, 0, 34, { color: on ? RED : BLUE });
+    write(g, `${s.fach}, ` + (best[s.id] ? `${s.zahl || 'Rekord'} ${best[s.id]}` : s.leer || 'noch kein Rekord'), 86, 28, 20, { alpha: .75 });
+    write(g, 'S. ' + s.seite, w, 0, 26, { align: 'right', color: on ? RED : BLUE });
+    g.fillStyle = BLUE; g.globalAlpha = .55;
+    for (let x = Math.max(320, end + 12); x < w - 72; x += 13) { g.beginPath(); g.arc(x, -2, 1.5, 0, TAU); g.fill(); }
+    g.globalAlpha = 1;
+    if (on) ink(g, ring(w / 2, -10, w / 2 + 14, 42, 22), true, { color: RED, w: 1.8, wob: 2, over: 4 });
+    g.restore();
+  });
+  const { a, y, z } = slot(GAMES.length);
+  setSeed(300 + bl);
+  write(g, `${GAMES.length + 1}. (Hausaufgabe vergessen)`, a + 84 * z, y, 22 * Math.max(z, .8), { alpha: .4 });
+}
+let last = 0;
+function frame(now) {
+  const dt = Math.min((now - last) / 1000 || 0, 1 / 30); last = now;
+  requestAnimationFrame(frame);
+  if (frameEl) return;                           // Spiel läuft, Menü ruht
+  time += dt;
+  if (flipPage && (flipT += dt / .7) >= 1 && next) { const s = next; next = null; location.hash = s.id; }
+  render();
+}
+place(); show();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

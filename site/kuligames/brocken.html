@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Brocken auf Karopapier</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f6f2e4}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none}
+  #touch{display:none;position:fixed;inset:auto 0 14px 0;justify-content:space-between;padding:0 14px 0 64px;pointer-events:none}
+  #touch div{display:flex;gap:10px}
+  #touch button{pointer-events:auto;width:62px;height:62px;border:2px solid #1d3a9e;border-radius:48% 52% 50% 47%;
+    background:#f6f2e4aa;color:#1d3a9e;font:26px "Segoe Print","Bradley Hand",cursive;touch-action:none;user-select:none;-webkit-user-select:none}
+  @media (pointer:coarse){#touch{display:flex}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="touch">
+  <div><button data-k="left" aria-label="Links drehen">↶</button><button data-k="right" aria-label="Rechts drehen">↷</button></div>
+  <div><button data-k="up" aria-label="Schub">▲</button><button data-k="fire" aria-label="Schießen">✎</button></div>
+</div>
+<script src="kuli.js"></script>
+<script>
+'use strict';
+// ---------- Grundlagen ----------
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+const BLUE = '#1d3a9e', RED = '#c0262d', TAU = Math.PI * 2;
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+let W = 1280, H = 720, scale = 1, paper, traces;
+
+// Zufall mit Startwert: gleiche Zahl = gleiche Krakelei
+let seed = 1;
+const setSeed = s => { seed = (s * 2654435761) | 0; };
+function rnd() {
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const jit = a => (rnd() - .5) * 2 * a;
+
+// ---------- Kugelschreiber ----------
+// Jede Linie: zweimal, krumm, mit wechselndem Druck und etwas Überschuss
+function ink(g, pts, closed, o = {}) {
+  const { color = BLUE, w = 1.7, wob = 1.3, passes = 2, alpha = .85, over = 3 } = o;
+  g.strokeStyle = color; g.lineCap = 'round';
+  const n = closed ? pts.length : pts.length - 1;
+  for (let p = 0; p < passes; p++) for (let i = 0; i < n; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    const e = rnd() * over, ux = dx / l * e, uy = dy / l * e, bend = Math.min(l * .09, 4);
+    g.globalAlpha = alpha * (.6 + rnd() * .4);
+    g.lineWidth = w * (.7 + rnd() * .5);
+    g.beginPath();
+    g.moveTo(a[0] - ux * .5 + jit(wob), a[1] - uy * .5 + jit(wob));
+    g.quadraticCurveTo((a[0] + b[0]) / 2 + jit(bend), (a[1] + b[1]) / 2 + jit(bend), b[0] + ux + jit(wob), b[1] + uy + jit(wob));
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+function ring(x, y, rx, ry, n = 9) {
+  return Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * TAU) * rx, y + Math.sin(i / n * TAU) * ry]);
+}
+function hatch(g, poly, r, from, gap, o) {
+  g.save(); g.beginPath();
+  poly.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+  g.closePath(); g.clip();
+  const q = Math.SQRT1_2;
+  for (let d = from; d < r * 1.15; d += gap) {
+    const c = d * q, h = r * 1.1 * q;
+    ink(g, [[c - h, c + h], [c + h, c - h]], false, { passes: 1, w: 1.3, alpha: .75, wob: 2, ...o });
+  }
+  g.restore();
+}
+function scribble(g, x, y, r, color, alpha, n = 26) {
+  g.strokeStyle = color; g.globalAlpha = alpha; g.lineWidth = 1.5; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(x, y);
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.5 + rnd(), d = r * (.35 + rnd() * .65);
+    g.quadraticCurveTo(x + jit(r), y + jit(r), x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  g.stroke(); g.globalAlpha = 1;
+}
+// Krakelschrift aus kuli.js, wackelt im selben Takt wie die übrigen Striche
+function write(g, s, x, y, size, o) {
+  Kuli.setSeed(Math.floor(rnd() * 1e6));
+  Kuli.write(g, s, x, y, size, o);
+}
+
+// ---------- Papier ----------
+function layer() {
+  const c = document.createElement('canvas');
+  c.width = canvas.width; c.height = canvas.height;
+  c.getContext('2d').scale(scale, scale);
+  return c;
+}
+function makePaper() {
+  const c = layer(), g = c.getContext('2d');
+  setSeed(77);
+  g.fillStyle = '#f8f5e9'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 1600; i++) {              // Papierfasern
+    g.fillStyle = rnd() < .5 ? 'rgba(120,100,60,.05)' : 'rgba(255,255,255,.4)';
+    g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 3, 1);
+  }
+  g.lineWidth = 1; g.strokeStyle = 'rgba(96,140,196,.34)';
+  g.beginPath();
+  for (let x = 12; x < W; x += 24) { g.moveTo(x, 0); g.lineTo(x, H); }
+  for (let y = 12; y < H; y += 24) { g.moveTo(0, y); g.lineTo(W, y); }
+  g.stroke();
+  g.strokeStyle = 'rgba(205,70,80,.5)'; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(84, 0); g.lineTo(84, H); g.stroke();
+  // Knick
+  let k = g.createLinearGradient(0, H * .62, 0, H * .62 + 14);
+  k.addColorStop(0, 'rgba(90,70,30,0)'); k.addColorStop(.5, 'rgba(90,70,30,.08)'); k.addColorStop(.55, 'rgba(255,255,255,.5)'); k.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = k; g.fillRect(0, H * .62, W, 14);
+  // Kaffeerand
+  for (let i = 0; i < 5; i++) {
+    g.strokeStyle = `rgba(130,82,30,${.05 + rnd() * .06})`; g.lineWidth = 2 + rnd() * 5;
+    g.beginPath(); g.ellipse(W - 150 + jit(2), H - 120 + jit(2), 62 + jit(2), 60 + jit(2), rnd(), rnd(), 4.6 + rnd() * 1.6); g.stroke();
+  }
+  // Spiralbindung
+  for (let y = 24; y < H; y += 48) {
+    g.fillStyle = '#4b4a45'; g.beginPath(); g.arc(28, y, 7, 0, TAU); g.fill();
+    g.strokeStyle = '#8d8d90'; g.lineWidth = 4; g.beginPath(); g.moveTo(-4, y - 7); g.quadraticCurveTo(18, y - 13, 28, y); g.stroke();
+    g.strokeStyle = '#dcdce0'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(-4, y - 8); g.quadraticCurveTo(18, y - 14, 28, y - 1); g.stroke();
+  }
+  Kuli.doodles(g, W, H, 1);
+  return c;
+}
+function resize() {
+  const dpr = Math.min(devicePixelRatio || 1, 2), old = traces, oldW = W, oldH = H;
+  canvas.width = Math.max(1, Math.round(innerWidth * dpr));
+  canvas.height = Math.max(1, Math.round(innerHeight * dpr));
+  scale = Math.min(canvas.height / 720, canvas.width / 640); W = canvas.width / scale; H = canvas.height / scale;
+  paper = makePaper(); traces = layer();
+  if (old) traces.getContext('2d').drawImage(old, 0, 0, oldW, oldH);
+}
+addEventListener('resize', resize);
+
+// ---------- Ton: Kratzen auf Papier ----------
+let audio, noise, muted = false;
+function initAudio() {
+  if (audio) { if (audio.state === 'suspended') audio.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audio = new AC();
+  noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+  const d = noise.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+function scratch(freq, len, vol, strokes = 1) {
+  if (!audio || muted) return;
+  for (let i = 0; i < strokes; i++) {
+    const t = audio.currentTime + i * len * .8;
+    const s = audio.createBufferSource(), f = audio.createBiquadFilter(), v = audio.createGain();
+    s.buffer = noise; f.type = 'bandpass'; f.Q.value = 1.6;
+    f.frequency.setValueAtTime(freq * (i % 2 ? 1.3 : 1), t);
+    f.frequency.exponentialRampToValueAtTime(freq * .55, t + len);
+    v.gain.setValueAtTime(.0001, t); v.gain.linearRampToValueAtTime(vol, t + len * .2); v.gain.linearRampToValueAtTime(.0001, t + len);
+    s.connect(f).connect(v).connect(audio.destination);
+    s.start(t, Math.random() * .5, len + .02);
+  }
+}
+
+// ---------- Eingabe ----------
+const keys = {};
+const MAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', Space: 'fire' };
+function press() {
+  initAudio();
+  if (paused) { paused = false; return true; }
+  if (state === 'title' || (state === 'over' && overT > 1)) { newGame(); return true; }
+  return false;
+}
+addEventListener('keydown', e => {
+  const k = MAP[e.code];
+  if (k) e.preventDefault();
+  if (e.repeat) return;
+  if (e.code === 'KeyM') muted = !muted;
+  else if (e.code === 'KeyP' || e.code === 'Escape') { if (state === 'play') paused = !paused; }
+  else if (k === 'fire' || e.code === 'Enter') { if (!press() && k) keys.fire = true; }
+  else if (k) keys[k] = true;
+});
+addEventListener('keyup', e => { if (MAP[e.code]) keys[MAP[e.code]] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (state === 'play') paused = true; });
+canvas.addEventListener('pointerdown', press);
+document.querySelectorAll('#touch button').forEach(b => {
+  const k = b.dataset.k;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); if (!press()) keys[k] = true; });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { keys[k] = false; });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+
+// ---------- Spielzustand ----------
+let state = 'title', paused = false, time = 0, overT = 0, flipT = 0, flipPage = null;
+let level = 1, score = 0, lives = 3, slots = 3, nextLife = 10000, best = 0, record = false;
+let ship = null, rocks = [], shots = [], bits = [], words = [], ufo = null, ufoT = 20, respawn = 0, cool = 0, clearT = 0;
+try { best = +localStorage.getItem('kuli-asteroids') || 0; } catch {}
+
+const SIZE = { 3: 58, 2: 33, 1: 18 }, POINTS = { 3: 20, 2: 50, 1: 100 };
+function rock(size, x, y) {
+  const r = SIZE[size], n = size === 1 ? 8 : 11, a = rand(0, TAU), v = rand(28, 60) * (1 + (3 - size) * .5) * (1 + level * .06);
+  return {
+    size, r, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: rand(0, TAU), va: rand(-.7, .7), id: Math.floor(rand(1, 1e6)),
+    pts: Array.from({ length: n }, (_, i) => { const t = i / n * TAU, d = r * rand(.68, 1.16); return [Math.cos(t) * d, Math.sin(t) * d]; }),
+    holes: Array.from({ length: size - 1 }, () => { const t = rand(0, TAU), d = r * rand(.2, .5); return [Math.cos(t) * d, Math.sin(t) * d, r * rand(.1, .19)]; })
+  };
+}
+const newShip = () => ({ x: W / 2, y: H / 2, vx: 0, vy: 0, a: -Math.PI / 2, safe: 2.5, r: 13 });
+function delta(a, b) {                         // kürzester Weg über die Blattränder
+  let dx = a.x - b.x, dy = a.y - b.y;
+  dx -= Math.round(dx / W) * W; dy -= Math.round(dy / H) * H;
+  return Math.hypot(dx, dy);
+}
+function fillRocks(n) {
+  rocks = [];
+  for (let i = 0; i < n; i++) {
+    let x, y, t = 0;
+    do { x = rand(0, W); y = rand(0, H); } while (Math.hypot(x - W / 2, y - H / 2) < 210 && ++t < 60);
+    rocks.push(rock(3, x, y));
+  }
+}
+function newGame() {
+  level = 1; score = 0; lives = slots = 3; nextLife = 10000; record = false;
+  shots = []; words = []; bits = []; ufo = null;
+  turnPage();
+}
+function turnPage() {
+  flipPage = layer();                          // altes Blatt samt Kritzeleien festhalten
+  const g = flipPage.getContext('2d');
+  g.drawImage(paper, 0, 0, W, H); g.drawImage(traces, 0, 0, W, H);
+  traces = layer();
+  shots = []; bits = []; words = []; ufo = null; ufoT = rand(14, 24);
+  ship = newShip(); respawn = 0; clearT = 0;
+  fillRocks(Math.min(3 + level, 10));
+  state = 'flip'; flipT = 0; scratch(900, .5, .12);
+}
+function addScore(n) {
+  score += n;
+  if (score >= nextLife) { nextLife += 10000; lives++; slots++; words.push({ x: W / 2, y: 130, s: '+1 Schiff!', t: 1.4, rot: -.05, size: 34, c: RED }); }
+}
+function boom(x, y, r, color, s) {
+  const n = Math.round(8 + r / 4);
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, TAU), v = rand(40, 190);
+    bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: a + rand(-.4, .4), va: rand(-5, 5), l: rand(4, 7 + r * .25), t: rand(.4, .9), c: color, id: i * 31 + Math.floor(x) });
+  }
+  if (s) words.push({ x: Math.min(Math.max(x, 160), W - 90), y: Math.max(y, 60), s, t: .75, rot: rand(-.25, .25), size: 18 + r * .35, c: color });
+  setSeed(Math.floor(rand(1, 1e6)));
+  scribble(traces.getContext('2d'), x, y, r * .8, color, .16, 10 + Math.round(r / 3));
+}
+function hitRock(i, points) {
+  const k = rocks[i]; rocks.splice(i, 1);
+  if (points) addScore(POINTS[k.size]);
+  boom(k.x, k.y, k.r, BLUE, k.size === 3 ? pick(['BUMM!', 'KRACH!', 'RUMMS!']) : k.size === 2 ? pick(['ZACK!', 'PENG!', 'KNACK!']) : '');
+  scratch(300 + (3 - k.size) * 350, .09, .35, k.size + 1);
+  if (k.size > 1) for (let j = 0; j < 2; j++) rocks.push(rock(k.size - 1, k.x, k.y));
+}
+function die() {
+  boom(ship.x, ship.y, 34, RED, 'AUTSCH!'); scratch(420, .12, .45, 6);
+  ship = null; lives--;
+  if (lives > 0) { respawn = 1.6; return; }
+  state = 'over'; overT = 0;
+  if (score > best) { best = score; record = true; try { localStorage.setItem('kuli-asteroids', best); } catch {} }
+}
+function move(o, dt) {
+  o.x = ((o.x + o.vx * dt) % W + W) % W;
+  o.y = ((o.y + o.vy * dt) % H + H) % H;
+}
+
+// ---------- Ablauf ----------
+function update(dt) {
+  if (state === 'flip') { flipT += dt / .8; if (flipT >= 1) { state = 'play'; flipPage = null; } return; }
+  if (state === 'over') overT += dt;
+  for (const r of rocks) { move(r, dt); r.a += r.va * dt; }
+  for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt; b.t -= dt; }
+  for (const w of words) w.t -= dt;
+  bits = bits.filter(b => b.t > 0); words = words.filter(w => w.t > 0);
+  for (const s of shots) { move(s, dt); s.t -= dt; }
+  shots = shots.filter(s => s.t > 0);
+  if (state === 'title') return;
+
+  if (ship) {
+    if (keys.left) ship.a -= 4.3 * dt;
+    if (keys.right) ship.a += 4.3 * dt;
+    if (keys.up) { ship.vx += Math.cos(ship.a) * 330 * dt; ship.vy += Math.sin(ship.a) * 330 * dt; if (Math.random() < dt * 9) scratch(1500, .07, .07); }
+    const drag = Math.exp(-.55 * dt); ship.vx *= drag; ship.vy *= drag;
+    move(ship, dt); ship.safe -= dt; cool -= dt;
+    if (keys.fire && cool <= 0 && shots.filter(s => !s.foe).length < 6) {
+      const c = Math.cos(ship.a), s = Math.sin(ship.a);
+      shots.push({ x: ship.x + c * 20, y: ship.y + s * 20, vx: c * 560 + ship.vx, vy: s * 560 + ship.vy, t: .95, id: Math.floor(rand(1, 1e5)) });
+      cool = .2; scratch(2600, .06, .2);
+    }
+  } else if (state === 'play' && (respawn -= dt) <= 0) {
+    const spot = { x: W / 2, y: H / 2 };
+    if (respawn < -3 || rocks.every(r => delta(r, spot) > r.r + 90)) ship = newShip();
+  }
+
+  // Ufo mit rotem Stift
+  if (state === 'play' && !ufo && (ufoT -= dt) <= 0) {
+    const left = Math.random() < .5;
+    ufo = { x: left ? -30 : W + 30, y: rand(90, H - 90), dir: left ? 1 : -1, r: 20, shoot: 1.2, wave: rand(0, TAU) };
+  }
+  if (ufo) {
+    ufo.x += ufo.dir * (95 + level * 6) * dt; ufo.wave += dt * 2; ufo.y += Math.sin(ufo.wave) * 45 * dt;
+    if ((ufo.shoot -= dt) <= 0 && ship) {
+      const a = Math.atan2(ship.y - ufo.y, ship.x - ufo.x) + rand(-.28, .28);
+      shots.push({ x: ufo.x, y: ufo.y, vx: Math.cos(a) * 270, vy: Math.sin(a) * 270, t: 2, foe: true, id: Math.floor(rand(1, 1e5)) });
+      ufo.shoot = Math.max(.7, 1.6 - level * .08); scratch(1900, .08, .16);
+    }
+    if (ufo.x < -40 || ufo.x > W + 40) { ufo = null; ufoT = rand(14, 26); }
+  }
+
+  // Treffer
+  for (let i = shots.length - 1; i >= 0; i--) {
+    const s = shots[i];
+    if (s.foe) { if (ship && ship.safe <= 0 && delta(s, ship) < ship.r + 3) { shots.splice(i, 1); die(); } continue; }
+    if (ufo && Math.hypot(s.x - ufo.x, s.y - ufo.y) < ufo.r + 5) {
+      boom(ufo.x, ufo.y, 32, RED, 'ERWISCHT!'); addScore(300); scratch(700, .1, .4, 5);
+      ufo = null; ufoT = rand(14, 26); shots.splice(i, 1); continue;
+    }
+    const j = rocks.findIndex(r => delta(s, r) < r.r + 2);
+    if (j >= 0) { shots.splice(i, 1); hitRock(j, true); }
+  }
+  if (ship && ship.safe <= 0) {
+    const j = rocks.findIndex(r => delta(ship, r) < r.r * .9 + ship.r * .75);
+    if (j >= 0) { hitRock(j, false); die(); }
+    else if (ufo && Math.hypot(ship.x - ufo.x, ship.y - ufo.y) < ufo.r + ship.r) { ufo = null; ufoT = 20; die(); }
+  }
+  if (state === 'play' && !rocks.length && !ufo && (clearT += dt) > 1.3) { level++; turnPage(); }
+}
+
+// ---------- Zeichnen ----------
+const turn = (pts, a) => { const c = Math.cos(a), s = Math.sin(a); return pts.map(p => [p[0] * c - p[1] * s, p[0] * s + p[1] * c]); };
+function wrapped(o, r, draw) {                 // am Rand auch auf der Gegenseite zeichnen
+  const xs = o.x < r ? [0, W] : o.x > W - r ? [0, -W] : [0], ys = o.y < r ? [0, H] : o.y > H - r ? [0, -H] : [0];
+  for (const ox of xs) for (const oy of ys) { ctx.save(); ctx.translate(o.x + ox, o.y + oy); draw(); ctx.restore(); }
+}
+function drawShip(g, a, k, boil, o) {
+  const p = turn([[19, 0], [-13, -11], [-7, 0], [-13, 11]].map(q => [q[0] * k, q[1] * k]), a);
+  setSeed(501 + boil); ink(g, p, true, { w: 1.9 * Math.sqrt(k), wob: k, ...o });
+}
+function render() {
+  const boil = CALM ? 0 : Math.floor(time * 7) % 4 * 7919;    // Daumenkino: 7 Bilder pro Sekunde
+  ctx.setTransform(scale, 0, 0, scale, 0, 0); ctx.globalAlpha = 1;
+  ctx.drawImage(paper, 0, 0, W, H); ctx.drawImage(traces, 0, 0, W, H);
+
+  for (const r of rocks) wrapped(r, r.r * 1.2, () => {
+    const p = turn(r.pts, r.a);
+    setSeed(r.id + boil);
+    hatch(ctx, p, r.r, r.r * .15, r.size === 1 ? 5 : 6.5);
+    ink(ctx, p, true, { w: 1.7, wob: r.size === 1 ? 1.5 : 2.4, over: 8 });
+    for (const h of turn(r.holes, r.a).map((q, i) => [q[0], q[1], r.holes[i][2]])) ink(ctx, ring(h[0], h[1], h[2], h[2] * .75, 7), true, { w: 1.2, wob: .7, passes: 1 });
+  });
+
+  if (ship && !(ship.safe > 0 && state === 'play' && Math.floor(time * 8) % 2)) wrapped(ship, 24, () => {
+    drawShip(ctx, ship.a, 1, boil);
+    if (keys.up && state === 'play' && !paused) {
+      const f = 20 + (Math.floor(time * 14) % 3) * 6;
+      ink(ctx, turn([[-10, -6], [-10 - f * .6, -3], [-13, 0], [-12 - f, 0], [-13, 2], [-10 - f * .6, 4], [-10, 6]], ship.a), false, { color: RED, w: 1.5 });
+    }
+  });
+
+  if (ufo) {
+    ctx.save(); ctx.translate(ufo.x, ufo.y); setSeed(909 + boil);
+    const o = { color: RED, w: 1.7, wob: .9 };
+    ink(ctx, ring(0, 3, 25, 8, 12), true, o);
+    ink(ctx, [[-12, -3], [-9, -13], [0, -17], [9, -13], [12, -3]], false, o);
+    for (const x of [-13, 0, 13]) ink(ctx, ring(x, 4, 2.2, 2.2, 5), true, { ...o, wob: .4, passes: 1 });
+    ctx.restore();
+  }
+  for (const s of shots) {
+    const l = Math.hypot(s.vx, s.vy), x = s.vx / l * 9, y = s.vy / l * 9;
+    ctx.save(); ctx.translate(s.x, s.y); setSeed(s.id + boil);
+    ink(ctx, [[-x, -y], [0, 0]], false, { color: s.foe ? RED : BLUE, w: 3, wob: .6 });
+    ctx.restore();
+  }
+  for (const b of bits) {
+    setSeed(b.id + boil);
+    const c = Math.cos(b.a) * b.l, s = Math.sin(b.a) * b.l;
+    ink(ctx, [[b.x - c, b.y - s], [b.x + c, b.y + s]], false, { color: b.c, alpha: Math.min(1, b.t * 2.2), passes: 1, w: 1.8 });
+  }
+  setSeed(33 + boil);
+  for (const w of words) write(ctx, w.s, w.x, w.y, w.size, { color: w.c, rot: w.rot, align: 'center', alpha: Math.min(1, w.t * 3) });
+
+  // Kopfzeile
+  if (state !== 'title') {
+    write(ctx, String(score), 104, 48, 34);
+    for (let i = 0; i < slots; i++) {
+      ctx.save(); ctx.translate(116 + i * 30, 76); drawShip(ctx, -Math.PI / 2, .62, i * 13 + boil, { passes: 1 });
+      if (i >= lives) { ink(ctx, [[-11, -11], [11, 11]], false, { color: RED, w: 2 }); ink(ctx, [[11, -11], [-11, 11]], false, { color: RED, w: 2 }); }
+      ctx.restore();
+    }
+    write(ctx, 'Seite ' + level, W - 28, 44, 22, { align: 'right' });
+    write(ctx, 'Rekord ' + best, W - 28, 74, 20, { align: 'right', alpha: .75 });
+    if (muted) write(ctx, 'Ton aus', W - 28, 98, 18, { align: 'right', color: RED, alpha: .7 });
+  }
+
+  const cx = W / 2 + 30, fit = Math.min(1, W / 900);
+  if (state === 'title') {
+    write(ctx, 'BROCKEN', cx, 270, 92 * fit, { align: 'center', rot: -.03 });
+    const u = 290 * fit;
+    ink(ctx, [[cx - u, 306], [cx, 294], [cx + u, 288]], false, { w: 2.6 });
+    ink(ctx, [[cx - u * .9, 315], [cx + u * .9, 298]], false, { w: 2, color: RED });
+    write(ctx, 'Mathe, 6. Stunde', cx, 356, 24 * fit, { align: 'center', color: RED, rot: -.02 });
+    write(ctx, 'Leertaste oder antippen zum Starten', cx, 450, 28 * fit, { align: 'center' });
+    write(ctx, 'Pfeile oder WASD: fliegen    Leertaste: schießen', cx, 500, 22 * fit, { align: 'center', alpha: .75 });
+    write(ctx, 'P: Pause    M: Ton', cx, 534, 22 * fit, { align: 'center', alpha: .75 });
+    if (best) write(ctx, 'Rekord: ' + best, cx, 580, 20 * fit, { align: 'center', color: RED });
+  }
+  if (state === 'over') {
+    write(ctx, 'Game Over', cx, 300, 78 * fit, { align: 'center', color: RED, rot: -.04 });
+    ink(ctx, [[cx - 210 * fit, 330], [cx + 210 * fit, 314]], false, { color: RED, w: 2.6 });
+    write(ctx, record ? `${score} Punkte, neuer Rekord!` : `${score} Punkte`, cx, 385, 30 * fit, { align: 'center' });
+    write(ctx, score >= 10000 ? 'Note: 1 (mit Sternchen)' : score >= 5000 ? 'Note: 2' : score >= 2000 ? 'Note: 3' : score >= 800 ? 'Note: 4' : 'Note: 5, bitte üben!', cx, 430, 24 * fit, { align: 'center', color: RED, rot: .02 });
+    if (overT > 1) write(ctx, 'Leertaste oder antippen: neues Blatt', cx, 500, 22 * fit, { align: 'center' });
+  }
+  if (paused) {
+    write(ctx, 'Pause', cx, 320, 76 * fit, { align: 'center', rot: -.03 });
+    write(ctx, '(Lehrer guckt)', cx, 370, 24 * fit, { align: 'center', color: RED });
+    write(ctx, 'P oder Leertaste: weiter', cx, 430, 23 * fit, { align: 'center' });
+  }
+
+  // Umblättern um die Spirale
+  if (state === 'flip' && flipPage) {
+    const k = Math.max(.001, Math.cos(Math.min(flipT, 1) * Math.PI / 2)), x = W * k;
+    const sh = ctx.createLinearGradient(x, 0, x + 90, 0);
+    sh.addColorStop(0, `rgba(50,40,20,${.3 * k + .05})`); sh.addColorStop(1, 'rgba(50,40,20,0)');
+    ctx.fillStyle = sh; ctx.fillRect(x, 0, 90, H);
+    ctx.drawImage(flipPage, 0, 0, x, H);
+    ctx.fillStyle = `rgba(50,40,20,${.22 * (1 - k)})`; ctx.fillRect(0, 0, x, H);
+  }
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min((now - last) / 1000 || 0, 1 / 30); last = now;
+  if (!paused) { time += dt; update(dt); }
+  render();
+  requestAnimationFrame(frame);
+}
+resize(); fillRocks(6);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

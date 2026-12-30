@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Snake auf Karopapier</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f6f2e4}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="kuli.js"></script>
+<script>
+'use strict';
+const { BLUE, RED, GREEN, TAU, rand, pick, turn, setSeed, ink, ring, scribble, write, scratch } = Kuli;
+const CELL = 24, TOP = 108, ROWS = 22;           // eine Spielzelle = ein Karo
+const colsFor = W => Math.max(21, Math.min(36, Math.floor((W - 124) / CELL)));
+const boardX = (W, n) => Math.max(108, 12 + 24 * Math.round(((W + 84 - n * CELL) / 2 - 12) / 24));
+const canvas = document.getElementById('c');
+const page = Kuli.sheet(canvas, null, (g, W, H) => {
+  const n = colsFor(W), x0 = boardX(W, n);       // Kritzeleien nur außerhalb des Spielfelds
+  Kuli.doodles(g, W, H, 2, (x, y, r) => x + r < x0 || x - r > x0 + n * CELL || y - r > TOP + ROWS * CELL);
+}), ctx = page.ctx;
+const TOUCH = matchMedia('(pointer:coarse)').matches;
+
+// ---------- Zustand ----------
+let state = 'title', paused = false, time = 0, overT = 0, flipT = 0, flipPage = null;
+let cols = 21, body = [], oldTail = null, dir = [1, 0], turns = [], t = 0, grow = 0;
+let food = null, star = null, eaten = 0, score = 0, best = Kuli.loadBest('snake'), record = false, full = false;
+let bits = [], words = [];
+
+const stepTime = () => Math.max(.075, .165 - eaten * .0022);
+const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+const mid = c => [(c[0] + .5) * CELL, (c[1] + .5) * CELL];
+function freeCell() {
+  const free = [];
+  for (let x = 0; x < cols; x++) for (let y = 0; y < ROWS; y++) {
+    const c = [x, y];
+    if (!body.some(b => same(b, c)) && !(food && same(food, c)) && !(star && same(star.c, c))) free.push(c);
+  }
+  return free.length ? pick(free) : null;
+}
+function board() {                               // Lage des Spielfelds, genau auf den Karos
+  const f = Math.min(1, (page.W - 124) / (cols * CELL));
+  if (f < 1) return { x: 108, y: TOP, f };
+  return { x: boardX(page.W, cols), y: TOP, f };
+}
+function setup() {
+  cols = colsFor(page.W);
+  const y = ROWS >> 1;
+  body = [6, 5, 4, 3].map(x => [x, y]); oldTail = [2, y];
+  dir = [1, 0]; turns = []; t = 0; grow = 0; eaten = 0; score = 0; record = full = false;
+  bits = []; words = []; food = star = null; food = freeCell();
+}
+function newGame() {
+  flipPage = page.tearOff(); setup();
+  state = 'flip'; flipT = 0; scratch(900, .5, .12);
+}
+
+// ---------- Eingabe ----------
+const MAP = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
+function press() {
+  Kuli.initAudio();
+  if (paused) paused = false;
+  else if (state === 'title' || (state === 'over' && overT > 1)) newGame();
+}
+function steer(d) {                              // bis zu zwei Abbiegungen vormerken
+  if (paused || (state !== 'play' && state !== 'flip')) return;
+  const l = turns[turns.length - 1] || dir;
+  if (turns.length < 2 && l[0] * d[0] + l[1] * d[1] === 0) turns.push(d);
+}
+addEventListener('keydown', e => {
+  const d = MAP[e.code];
+  if (d || e.code === 'Space') e.preventDefault();
+  if (e.repeat) return;
+  if (d) steer(d);
+  else if (e.code === 'Space' || e.code === 'Enter') press();
+  else if (e.code === 'KeyM') Kuli.muted = !Kuli.muted;
+  else if ((e.code === 'KeyP' || e.code === 'Escape') && state === 'play') paused = !paused;
+});
+addEventListener('blur', () => { if (state === 'play') paused = true; });
+let swipe = null;
+canvas.addEventListener('pointerdown', e => { swipe = [e.clientX, e.clientY]; press(); });
+canvas.addEventListener('pointermove', e => {
+  if (!swipe) return;
+  const dx = e.clientX - swipe[0], dy = e.clientY - swipe[1];
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+  steer(Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]);
+  swipe = [e.clientX, e.clientY];
+});
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { swipe = null; });
+
+// ---------- Ablauf ----------
+function burst(c, color, s) {
+  const [x, y] = mid(c);
+  for (let i = 0; i < 9; i++) {
+    const a = rand(0, TAU), v = rand(40, 130);
+    bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a, l: rand(3, 7), t: rand(.3, .6), c: color, id: i * 31 + Math.floor(x) });
+  }
+  words.push({ x: Math.min(Math.max(x, 50), cols * CELL - 50), y: Math.max(y - 16, 20), s, t: .8, rot: rand(-.2, .2), size: 22, c: color });
+}
+function smudge(c, r, color, alpha = .15) {                   // bleibt blass auf dem Papier
+  const b = board(), [x, y] = mid(c);
+  setSeed(Math.floor(rand(1, 1e6)));
+  scribble(page.traces, b.x + x * b.f, b.y + y * b.f, r, color, alpha, 14);
+}
+function finish() {
+  state = 'over'; overT = 0;
+  if (score > best) { best = score; record = true; Kuli.saveBest('snake', best); }
+}
+function step() {
+  if (turns.length) dir = turns.shift();
+  const h = [body[0][0] + dir[0], body[0][1] + dir[1]];
+  const blocked = grow ? body : body.slice(0, -1);   // das Schwanzende rückt gerade weg
+  if (h[0] < 0 || h[1] < 0 || h[0] >= cols || h[1] >= ROWS || blocked.some(b => same(b, h))) {
+    burst(body[0], RED, 'AUTSCH!'); smudge(body[0], 26, RED); scratch(420, .12, .45, 6);
+    t = 1; finish(); return;
+  }
+  body.unshift(h);
+  if (grow) { grow--; oldTail = body[body.length - 1]; } else oldTail = body.pop();
+  if (food && same(h, food)) {
+    eaten++; score += 10; grow += 2;
+    burst(h, RED, pick(['MAMPF!', 'KNACK!', 'LECKER!', 'HAPS!'])); smudge(h, 12, NEON.pink, .3); scratch(1300, .06, .3, 3);
+    food = freeCell();
+    if (eaten % 5 === 0) { const c = freeCell(); if (c) star = { c, t: 7 }; }
+  } else if (star && same(h, star.c)) {
+    score += 50; burst(h, BLUE, 'STERNCHEN!'); scratch(2400, .07, .3, 4); star = null;
+  }
+  if (!food && !(food = freeCell())) { full = true; finish(); }
+}
+function update(dt) {
+  if (state === 'flip') { flipT += dt / .8; if (flipT >= 1) { state = 'play'; flipPage = null; } return; }
+  if (state === 'over') overT += dt;
+  for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.t -= dt; }
+  for (const w of words) w.t -= dt;
+  bits = bits.filter(b => b.t > 0); words = words.filter(w => w.t > 0);
+  if (state !== 'play') return;
+  if (star && (star.t -= dt) <= 0) star = null;
+  t += dt / stepTime();
+  while (t >= 1 && state === 'play') { t -= 1; step(); }
+}
+
+// ---------- Zeichnen ----------
+const lerp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+function spine() {                               // Mittellinie vom Kopf zum Schwanz, alle 6 Einheiten ein Punkt
+  const k = Math.min(t, 1), m = body.map(mid), n = m.length;
+  let p = [lerp(m[1], m[0], k), ...m.slice(1), lerp(mid(oldTail), m[n - 1], k)];
+  for (let r = 0; r < 2; r++) {                  // Ecken abrunden
+    const q = [p[0]];
+    for (let i = 0; i < p.length - 1; i++) q.push(lerp(p[i], p[i + 1], .25), lerp(p[i], p[i + 1], .75));
+    q.push(p[p.length - 1]); p = q;
+  }
+  const out = [p[0]]; let need = 6;
+  for (let i = 0; i < p.length - 1; i++) {
+    const l = Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]);
+    let at = need;
+    while (at <= l) { out.push(lerp(p[i], p[i + 1], at / l)); at += 6; }
+    need = at - l;
+  }
+  return out;
+}
+const NEON = { gruen: '#8bf75a', pink: '#ff7fae', gelb: '#fff02e' };
+// Textmarker: ein breiter, durchsichtiger Strich entlang der Punkte
+function mark(g, pts, w, color) {
+  g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = .72; g.strokeStyle = color; g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'butt';
+  g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke(); g.restore();
+}
+// Rechteck in Bahnen ausmalen, leicht schlampig über den Rand. Die Farbe steht still, nur der Kuli wackelt.
+function paint(g, seed, x, y, w, h, color) {
+  const next = Kuli.rnd() * 1e6, n = Math.max(1, Math.round(h / 9)), b = h / n; setSeed(seed);
+  for (let i = 0; i < n; i++) {
+    const m = y + b * (i + .5), t = Kuli.jit(.9);
+    mark(g, [[x - Kuli.rnd() * 4, m + t], [x + w + Kuli.rnd() * 4, m - t]], b + 1.8, color);
+  }
+  setSeed(next);
+}
+// Zwei Bahnen Textmarker den Körper entlang. Wie weit übermalt wird, hängt am Ort auf dem Blatt,
+// darum steht die Farbe still, während die Schlange darüber kriecht.
+function paintBody(s, L, R) {
+  const over = (p, k) => 1.1 + .62 * Math.max(0, Math.sin(p[0] * .083 + k) * Math.sin(p[1] * .071 + k * 1.7));
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = NEON.gruen; ctx.globalAlpha = .76;
+  [L, R].forEach((side, k) => {
+    const out = side.map((p, i) => lerp(s[i], p, over(s[i], k * 2 + 1))), inn = side.map((p, i) => lerp(s[i], p, -.14));
+    ctx.beginPath(); [...out, ...inn.reverse()].forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+  });
+  ctx.restore();
+}
+function drawSnake(bl) {
+  const s = spine(), n = s.length, L = [], R = [];
+  if (n < 4) return;
+  for (let i = 0; i < n; i++) {
+    const a = s[Math.max(i - 1, 0)], b = s[Math.min(i + 1, n - 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const w = 8.5 * Math.min(1, (n - 1 - i) / 7 + .08), nx = -(b[1] - a[1]) / l * w, ny = (b[0] - a[0]) / l * w;
+    L.push([s[i][0] + nx, s[i][1] + ny]); R.push([s[i][0] - nx, s[i][1] - ny]);
+  }
+  paintBody(s, L, R);
+  setSeed(71 + bl);
+  const every2 = a => a.filter((_, i) => i % 2 === 0 || i === n - 1);
+  const o = { w: 1.7, wob: 1, over: 3 };
+  ink(ctx, every2(L), false, o); ink(ctx, every2(R), false, o);
+
+  // Kopf
+  const a = Math.atan2(s[0][1] - s[2][1], s[0][0] - s[2][0]), aim = food && mid(food);
+  const near = state === 'play' && aim && Math.hypot(aim[0] - s[0][0], aim[1] - s[0][1]) < 60;
+  ctx.save(); ctx.translate(s[0][0], s[0][1]);
+  const shape = turn(near ? [[-7, -9], [3, -11], [14, -9], [4, 0], [14, 9], [3, 11], [-7, 9]] : [[-7, -9], [3, -11], [11, -7], [14, 0], [11, 7], [3, 11], [-7, 9]], a);
+  ctx.beginPath(); shape.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+  ctx.fillStyle = '#f8f5e9'; ctx.fill();
+  ctx.save(); ctx.rotate(a); paint(ctx, 5, -7, -10, 20, 20, NEON.gruen); ctx.restore();
+  setSeed(5 + bl); ink(ctx, shape, true, { w: 1.9, wob: .9 });
+  for (const y of [-5, 5]) {
+    if (state === 'over' && !full) for (const q of [1, -1]) ink(ctx, turn([[0, y - 3 * q], [5, y + 3 * q]], a), false, { color: RED, w: 1.6, wob: .4, over: 1 });
+    else { const e = turn([[3, y]], a)[0]; ink(ctx, ring(e[0], e[1], 2, 2, 5), true, { w: 1.7, wob: .3, over: 1 }); }
+  }
+  if (!near && time % 1.6 < .5) ink(ctx, turn([[14, 0], [21, 0], [25, -3]], a), false, { color: RED, w: 1.3, wob: .6 }), ink(ctx, turn([[21, 0], [25, 3]], a), false, { color: RED, w: 1.3, wob: .6 });
+  ctx.restore();
+}
+function drawApple(x, y, k, bl) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  const p = [[0, -5], [5, -8], [10, -4], [9, 4], [4, 10], [0, 8], [-4, 10], [-9, 4], [-10, -4], [-5, -8]];
+  paint(ctx, 9, -9, -8, 18, 17, NEON.pink); paint(ctx, 14, 2, -15, 7, 5, NEON.gruen);
+  setSeed(17 + bl); ink(ctx, p, true, { w: 1.6, wob: .8, over: 1.5 });
+  ink(ctx, [[0, -5], [2, -13]], false, { w: 1.7, wob: .5 });
+  ink(ctx, [[2, -11], [8, -15], [9, -11], [2, -10]], false, { w: 1.2, wob: .5 });
+  ctx.restore();
+}
+function drawStar(s, bl) {
+  const [x, y] = mid(s.c);
+  if (s.t < 2 && Math.floor(s.t * 6) % 2) return;
+  ctx.save(); ctx.translate(x, y); paint(ctx, 23, -9, -9, 18, 17, NEON.gelb); setSeed(29 + bl);
+  ink(ctx, Array.from({ length: 5 }, (_, i) => { const a = i * TAU * 2 / 5 - Math.PI / 2; return [Math.cos(a) * 13, Math.sin(a) * 13]; }), true, { w: 1.7, wob: .9 });
+  const n = Math.ceil(s.t / 7 * 12);             // Restzeit als Strichkranz
+  for (let i = 0; i < n; i++) { const a = i / 12 * TAU - Math.PI / 2; ink(ctx, [[Math.cos(a) * 17, Math.sin(a) * 17], [Math.cos(a) * 21, Math.sin(a) * 21]], false, { color: RED, w: 1.2, wob: .4, passes: 1, over: 1 }); }
+  ctx.restore();
+}
+function render() {
+  const bl = Kuli.boil(time), W = page.W, cx = W / 2 + 30, fit = Math.min(1, W / 900);
+  page.begin();
+
+  if (state !== 'title') {
+    const b = board(), w = cols * CELL, h = ROWS * CELL;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.scale(b.f, b.f);
+    setSeed(3);                                  // mit dem Lineal gezogen, wackelt nicht
+    ink(ctx, [[0, 0], [w, 0], [w, h], [0, h]], true, { w: 2.4, wob: 1.2, over: 9 });
+    if (star) drawStar(star, bl);
+    if (food) { const f = mid(food); drawApple(f[0], f[1], 1, bl); }
+    drawSnake(bl);
+    for (const q of bits) {
+      setSeed(q.id + bl);
+      const c = Math.cos(q.a) * q.l, s = Math.sin(q.a) * q.l;
+      ink(ctx, [[q.x - c, q.y - s], [q.x + c, q.y + s]], false, { color: q.c, alpha: Math.min(1, q.t * 2.2), passes: 1, w: 1.8 });
+    }
+    setSeed(33 + bl);
+    for (const q of words) write(ctx, q.s, q.x, q.y, q.size, { color: q.c, rot: q.rot, align: 'center', alpha: Math.min(1, q.t * 3) });
+    ctx.restore();
+    setSeed(35 + bl);
+    write(ctx, String(score), 104, 48, 34);
+    drawApple(116, 80, .8, bl); write(ctx, 'x ' + eaten, 134, 87, 18, { color: RED });
+    write(ctx, 'Snake', W - 28, 44, 22, { align: 'right' });
+    write(ctx, 'Rekord ' + best, W - 28, 74, 20, { align: 'right', alpha: .75 });
+    if (Kuli.muted) write(ctx, 'Ton aus', W - 28, 98, 18, { align: 'right', color: RED, alpha: .7 });
+  } else {
+    setSeed(41 + bl);
+    write(ctx, 'SNAKE', cx, 250, 100 * fit, { align: 'center', rot: -.03, color: GREEN });
+    const u = 210 * fit;
+    ink(ctx, [[cx - u, 284], [cx, 274], [cx + u, 268]], false, { w: 2.6, color: GREEN });
+    write(ctx, 'Bio, 3. Stunde: Kriechtiere', cx, 330, 24 * fit, { align: 'center', color: RED, rot: -.02 });
+    ctx.save(); ctx.translate(cx - 180, 355); drawSnake(bl); ctx.restore();
+    drawApple(cx + 150, 415, 1.5, bl);
+    setSeed(43 + bl);
+    write(ctx, 'Leertaste oder antippen zum Starten', cx, 510, 28 * fit, { align: 'center' });
+    write(ctx, TOUCH ? 'Wischen: lenken' : 'Pfeile oder WASD: lenken    P: Pause    M: Ton', cx, 556, 22 * fit, { align: 'center', alpha: .75 });
+    if (best) write(ctx, 'Rekord: ' + best, cx, 610, 20 * fit, { align: 'center', color: RED });
+  }
+  if (state === 'over') {
+    setSeed(45 + bl);
+    write(ctx, full ? 'Blatt voll!' : 'Game Over', cx, 300, 78 * fit, { align: 'center', color: RED, rot: -.04 });
+    ink(ctx, [[cx - 210 * fit, 330], [cx + 210 * fit, 314]], false, { color: RED, w: 2.6 });
+    write(ctx, record ? `${score} Punkte, neuer Rekord!` : `${score} Punkte`, cx, 385, 30 * fit, { align: 'center' });
+    write(ctx, full || score >= 800 ? 'Note: 1 (mit Sternchen)' : score >= 500 ? 'Note: 2' : score >= 300 ? 'Note: 3' : score >= 120 ? 'Note: 4' : 'Note: 5, bitte üben!', cx, 430, 24 * fit, { align: 'center', color: RED, rot: .02 });
+    if (overT > 1) write(ctx, 'Leertaste oder antippen: neues Blatt', cx, 500, 22 * fit, { align: 'center' });
+  }
+  if (paused) {
+    setSeed(47 + bl);
+    write(ctx, 'Pause', cx, 320, 76 * fit, { align: 'center', rot: -.03 });
+    write(ctx, '(Lehrer guckt)', cx, 370, 24 * fit, { align: 'center', color: RED });
+    write(ctx, TOUCH ? 'Antippen: weiter' : 'P oder Leertaste: weiter', cx, 430, 23 * fit, { align: 'center' });
+  }
+  if (state === 'flip' && flipPage) page.flip(flipPage, flipT);
+}
+
+// Die Titelschlange liegt in Schlangenlinien auf dem Blatt
+function titleSnake() {
+  cols = 21; t = 1;
+  body = [[10, 2], [9, 2], [8, 2], [8, 1], [7, 1], [6, 1], [6, 2], [6, 3], [5, 3], [4, 3], [4, 2], [3, 2], [2, 2], [1, 2]];
+  oldTail = [0, 2];
+}
+let last = 0;
+function frame(now) {
+  const dt = Math.min((now - last) / 1000 || 0, 1 / 30); last = now;
+  if (!paused) { time += dt; update(dt); }
+  render();
+  requestAnimationFrame(frame);
+}
+titleSnake();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

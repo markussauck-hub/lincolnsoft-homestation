@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Käsekästchen auf Karopapier</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f6f2e4}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="kuli.js"></script>
+<script>
+'use strict';
+const { BLUE, RED, TAU, rand, pick, setSeed, ink, ring, hatch, write, scratch } = Kuli;
+const COLS = 7, ROWS = 5, TOP = 132, COLOR = [BLUE, RED];   // 35 Kästchen, also nie unentschieden
+const TOUCH = matchMedia('(pointer:coarse)').matches;
+const layout = W => {                            // Kästchen = 3 oder 4 Karos, Punkte liegen auf den Kreuzungen
+  const cell = W >= 860 ? 96 : 72;
+  return { cell, x: Math.max(108, 12 + 24 * Math.round(((W + 72 - COLS * cell) / 2 - 12) / 24)) };
+};
+const canvas = document.getElementById('c');
+const page = Kuli.sheet(canvas, null, (g, W, H) => {
+  const l = layout(W);
+  Kuli.doodles(g, W, H, 4, (x, y, r) => x + r < l.x - 8 || x - r > l.x + COLS * l.cell + 8 || y - r > TOP + ROWS * l.cell + 8);
+}), ctx = page.ctx;
+
+// ---------- Zustand ----------
+// Eine Linie heißt "x,y" in halben Kästchen: x ungerade = waagerecht, y ungerade = senkrecht
+const EDGES = [];
+for (let y = 0; y <= ROWS * 2; y++) for (let x = 0; x <= COLS * 2; x++) if ((x + y) % 2) EDGES.push([x, y]);
+const key = e => e[0] + ',' + e[1];
+let state = 'title', mode = 1, time = 0, overT = 0, flipT = 0, flipPage = null;
+let lines = new Map(), boxes = new Map(), turn = 0, starter = 0, think = 0, hover = null, choice = 0;
+let words = [], wins = Kuli.loadBest('kaese');
+
+const names = () => mode === 1 ? ['Du', page.W >= 860 ? 'Banknachbar' : 'Nachbar'] : ['Blau', 'Rot'];
+const count = p => [...boxes.values()].filter(b => b.p === p).length;
+const sides = b => [[b[0], b[1] - 1], [b[0], b[1] + 1], [b[0] - 1, b[1]], [b[0] + 1, b[1]]];
+const around = e => (e[0] % 2 ? [[e[0], e[1] - 1], [e[0], e[1] + 1]] : [[e[0] - 1, e[1]], [e[0] + 1, e[1]]])
+  .filter(b => b[0] > 0 && b[1] > 0 && b[0] < COLS * 2 && b[1] < ROWS * 2);
+const filled = (b, set) => sides(b).filter(s => set.has(key(s))).length;
+const free = set => EDGES.filter(e => !set.has(key(e)));
+
+function newGame(m) {
+  if (m !== mode) starter = 0;
+  mode = m;
+  flipPage = page.tearOff();
+  lines = new Map(); boxes = new Map(); words = []; hover = null;
+  turn = starter; starter = 1 - starter; think = .9;   // der andere fängt beim nächsten Mal an
+  state = 'flip'; flipT = 0; scratch(900, .5, .12);
+}
+function draw(e) {
+  lines.set(key(e), { e, p: turn, t: 0 }); scratch(1700, .13, .3);
+  const done = around(e).filter(b => filled(b, lines) === 4);
+  for (const b of done) boxes.set(key(b), { b, p: turn, t: 0 });
+  if (done.length) {
+    const s = mode === 1 && turn === 1 ? pick(['HA!', 'KÄSE!', 'HIHI!']) : pick(['KÄSE!', 'ZACK!', 'JAWOLL!']);
+    words.push({ b: done[0], s: done.length > 1 ? 'DOPPELT!' : s, t: .9, p: turn, rot: rand(-.2, .2) });
+    scratch(700, .07, .3, 4);
+  } else turn = 1 - turn;                        // wer ein Kästchen schließt, ist nochmal dran
+  think = rand(.5, .95);
+  if (boxes.size === COLS * ROWS) {
+    state = 'over'; overT = 0; hover = null; choice = mode - 1;
+    if (mode === 1 && count(0) > count(1)) Kuli.saveBest('kaese', ++wins);
+  }
+}
+
+// ---------- Banknachbar ----------
+const greedy = set => free(set).find(e => around(e).some(b => filled(b, set) === 3));
+function damage(e) {                             // wie viele Kästchen verschenkt diese Linie?
+  const set = new Set(lines.keys()); set.add(key(e));
+  let n = 0, g;
+  while ((g = greedy(set))) { n += around(g).filter(b => filled(b, set) === 3).length; set.add(key(g)); }
+  return n;
+}
+function neighbour() {
+  const all = free(lines), safe = all.filter(e => around(e).every(b => filled(b, lines) < 2)), take = greedy(lines);
+  if (take && !(safe.length && Math.random() < .1)) return take;   // manchmal träumt er und übersieht was
+  if (safe.length) return pick(safe);
+  const cost = all.map(e => [damage(e), e]), min = Math.min(...cost.map(c => c[0]));
+  return pick(cost.filter(c => c[0] === min))[1];
+}
+
+// ---------- Eingabe ----------
+const human = () => state === 'play' && !(mode === 1 && turn === 1);
+const choosing = () => state === 'title' || (state === 'over' && overT > .8);
+const choiceY = () => state === 'title' ? [480, 540] : [430, 482];
+const unit = e => [e.clientX / page.unit, e.clientY / page.unit];
+function choiceAt(p) { return choiceY().findIndex(y => p[1] > y - 36 && p[1] < y + 18); }
+function edgeAt(p) {
+  const l = layout(page.W), h = l.cell / 2, x = (p[0] - l.x) / h, y = (p[1] - TOP) / h;
+  let best = null, d = 1.05;
+  for (const e of EDGES) { const q = Math.abs(e[0] - x) + Math.abs(e[1] - y); if (q < d) { d = q; best = e; } }
+  return best && !lines.has(key(best)) ? best : null;
+}
+function place() { if (human() && hover && !lines.has(key(hover))) { const e = hover; if (TOUCH) hover = null; draw(e); } }
+function aim(e) {
+  const p = unit(e);
+  if (choosing()) { const c = choiceAt(p); if (c >= 0) choice = c; canvas.style.cursor = c >= 0 ? 'pointer' : ''; }
+  else { hover = state === 'play' ? edgeAt(p) : null; canvas.style.cursor = human() && hover ? 'pointer' : ''; }
+}
+canvas.addEventListener('pointerdown', aim);
+canvas.addEventListener('pointermove', aim);
+canvas.addEventListener('pointerup', e => {      // erst beim Loslassen, dann kann man vorher noch zielen
+  Kuli.initAudio(); aim(e);
+  if (choosing()) { const c = choiceAt(unit(e)); if (c >= 0) newGame(c + 1); } else place();
+});
+canvas.addEventListener('pointercancel', () => { hover = null; });
+const MOVE = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
+addEventListener('keydown', e => {
+  const d = MOVE[e.code], go = e.code === 'Space' || e.code === 'Enter';
+  if (d || e.code === 'Space') e.preventDefault();
+  if (e.code === 'KeyM' && !e.repeat) Kuli.muted = !Kuli.muted;
+  if (choosing()) {
+    if (d && d[1]) choice = 1 - choice;
+    if (e.repeat) return;
+    const n = { Digit1: 1, Numpad1: 1, Digit2: 2, Numpad2: 2 }[e.code] || (go && choice + 1);
+    if (n) { Kuli.initAudio(); newGame(n); }
+  } else if (state === 'play') {
+    if (go && !e.repeat) { Kuli.initAudio(); place(); }
+    if (!d) return;
+    if (!hover) { hover = [COLS, ROWS - 1]; return; }
+    let [x, y] = hover;                          // hoch/runter wechselt zwischen waagerecht und senkrecht
+    if (d[0]) x += 2 * d[0]; else { y += d[1]; x += x % 2 || x === COLS * 2 ? -1 : 1; }
+    if (x >= 0 && y >= 0 && x <= COLS * 2 && y <= ROWS * 2) hover = [x, y];
+  }
+});
+
+// ---------- Ablauf ----------
+function update(dt) {
+  if (state === 'flip') { flipT += dt / .8; if (flipT >= 1) { state = 'play'; flipPage = null; } return; }
+  if (state === 'over') overT += dt;
+  for (const l of lines.values()) l.t += dt;
+  for (const b of boxes.values()) b.t += dt;
+  for (const w of words) w.t -= dt;
+  words = words.filter(w => w.t > 0);
+  if (state === 'play' && mode === 1 && turn === 1 && (think -= dt) <= 0) draw(neighbour());
+}
+
+// ---------- Zeichnen ----------
+function drawLine(e, h, color, t, o) {
+  const a = e[0] % 2 ? [-h, 0] : [0, -h], k = Math.min(1, t / .16);
+  ctx.save(); ctx.translate(e[0] * h, e[1] * h);
+  ink(ctx, [a, [a[0] + (-2 * a[0]) * k, a[1] + (-2 * a[1]) * k]], false, { color, w: 2.8, wob: 1.8, over: 5, ...o });
+  ctx.restore();
+}
+function drawBoard(bl) {
+  const l = layout(page.W), h = l.cell / 2, r = l.cell * .24;
+  ctx.save(); ctx.translate(l.x, TOP);
+  for (const { b, p, t } of boxes.values()) {
+    const s = h - 4, k = Math.min(1, t / .3), id = b[0] * 97 + b[1] * 13;
+    ctx.save(); ctx.translate(b[0] * h, b[1] * h); setSeed(id + bl);
+    hatch(ctx, [[-s, -s], [s, -s], [s, s], [-s, s]], s * 1.42, -s * 1.42 + (1 - k) * s * 2.8, 9, { color: COLOR[p], alpha: .28 });
+    if (p) ink(ctx, ring(0, 0, r, r, 9), true, { color: RED, w: 2.6, wob: 1.6 });
+    else for (const q of [1, -1]) ink(ctx, [[-r, -r * q], [r, r * q]], false, { color: BLUE, w: 2.6, wob: 1.6 });
+    ctx.restore();
+  }
+  for (const { e, p, t } of lines.values()) { setSeed(e[0] * 131 + e[1] * 17 + 7 + bl); drawLine(e, h, COLOR[p], t); }
+  if (human() && hover && !lines.has(key(hover))) { setSeed(61 + bl); drawLine(hover, h, COLOR[turn], 1, { alpha: .35, over: 0 }); }
+  for (let y = 0; y <= ROWS; y++) for (let x = 0; x <= COLS; x++) {   // Punkte
+    setSeed(x * 41 + y * 7 + 900);
+    ink(ctx, ring(x * l.cell, y * l.cell, 2, 2, 5), true, { w: 2.6, wob: .8, over: 1 });
+  }
+  setSeed(33 + bl);
+  for (const w of words) write(ctx, w.s, w.b[0] * h, w.b[1] * h - 24, 32, { color: COLOR[w.p], rot: w.rot, align: 'center', alpha: Math.min(1, w.t * 3) });
+  ctx.restore();
+}
+function drawChoices(cx, size, bl) {
+  ['1. gegen den Banknachbarn', '2. zu zweit an einem Heft'].forEach((s, i) => {
+    const y = choiceY()[i], on = choice === i;
+    setSeed(50 + i + bl);
+    const w = write(ctx, s, cx, y, size, { align: 'center', color: on ? RED : BLUE });
+    if (on) ink(ctx, [[cx - w / 2, y + 11], [cx + w / 2, y + 8]], false, { color: RED, w: 2 });
+  });
+}
+function render() {
+  const bl = Kuli.boil(time), W = page.W, cx = W / 2 + 30, fit = Math.min(1, W / 900);
+  page.begin();
+  if (state === 'title') {
+    setSeed(41 + bl);
+    write(ctx, 'KÄSEKÄSTCHEN', cx, 230, 80 * fit, { align: 'center', rot: -.03 });
+    const u = 290 * fit;
+    ink(ctx, [[cx - u, 266], [cx, 256], [cx + u, 248]], false, { w: 2.6 });
+    ink(ctx, [[cx - u * .9, 275], [cx + u * .9, 258]], false, { w: 2, color: RED });
+    write(ctx, 'Reli, 5. Stunde', cx, 312, 24 * fit, { align: 'center', color: RED, rot: -.02 });
+    write(ctx, 'Abwechselnd eine Linie ziehen.', cx, 370, 25 * fit, { align: 'center', alpha: .8 });
+    write(ctx, 'Kästchen zu? Deins, und du bist nochmal dran!', cx, 406, 25 * fit, { align: 'center', alpha: .8 });
+    drawChoices(cx, 31 * Math.max(fit, .8), bl);
+    if (wins) { setSeed(43 + bl); write(ctx, 'Siege: ' + wins, cx, 600, 24, { align: 'center', color: RED }); }
+  } else {
+    const n = names(), size = W >= 860 ? 32 : 25;
+    drawBoard(bl);
+    setSeed(35 + bl);
+    const a = write(ctx, `${n[0]}: ${count(0)}`, 104, 48, size);
+    const b = write(ctx, `${n[1]}: ${count(1)}`, W - 28, 48, size, { align: 'right', color: RED });
+    if (state !== 'over') {
+      const x = turn ? W - 28 - b : 104, w = turn ? b : a;
+      ink(ctx, [[x, 60], [x + w, 57]], false, { color: COLOR[turn], w: 2.4 });
+      write(ctx, mode === 1 ? (turn ? 'Banknachbar überlegt...' : 'Du bist dran') : `${n[turn]} ist dran`, cx, 104, 24, { align: 'center', color: COLOR[turn] });
+    }
+    if (Kuli.muted) write(ctx, 'Ton aus', W - 28, 84, 18, { align: 'right', color: RED, alpha: .7 });
+  }
+  if (state === 'over' && overT > .8) {          // Zettel über dem Spielfeld
+    const z = [[cx - 235, 215], [cx + 235, 205], [cx + 240, 512], [cx - 230, 520]], win = count(0) > count(1) ? 0 : 1;
+    ctx.fillStyle = 'rgba(60,45,20,.18)'; ctx.fillRect(cx - 226, 222, 474, 304);
+    ctx.beginPath(); z.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+    ctx.fillStyle = '#fdf6b8'; ctx.fill();
+    setSeed(45 + bl); ink(ctx, z, true, { w: 1.8, over: 6 });
+    write(ctx, mode === 2 ? names()[win] + ' gewinnt!' : win ? 'Verloren!' : 'Gewonnen!', cx, 290, 56, { align: 'center', color: COLOR[win], rot: -.03 });
+    write(ctx, `${count(0)} zu ${count(1)}` + (mode === 1 ? (win ? ', Note: 5' : count(0) > 24 ? ', Note: 1' : ', Note: 2') : ''), cx, 345, 30, { align: 'center' });
+    write(ctx, 'Nochmal?', cx, 388, 22, { align: 'center', alpha: .75 });
+    drawChoices(cx, 25, bl);
+  }
+  if (state === 'flip' && flipPage) page.flip(flipPage, flipT);
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min((now - last) / 1000 || 0, 1 / 30); last = now;
+  time += dt; update(dt); render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

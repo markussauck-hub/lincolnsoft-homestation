@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Radierer auf Karopapier</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f6f2e4}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="kuli.js"></script>
+<script src="spiel.js"></script>
+<script>
+'use strict';
+const { BLUE, RED, GREEN, TAU, rand, pick, setSeed, ink, ring, write, scratch } = Kuli;
+const { orange, gelb, lila } = Spiel.FARBEN;
+const COLORS = [RED, orange, gelb, GREEN, BLUE, lila], R = 9, BW = 72, BH = 24;
+// Textmarkerfarbe zu jeder Farbe in COLORS (die kräftigen bleiben für Schrift und Fetzen)
+const NEON = ['#ff7fae', '#ffb03b', '#fff02e', '#8bf75a', '#7fa8ff', '#cf9bff'], neon = c => NEON[COLORS.indexOf(c)];
+// Muster je Seite: c = Spalte, r = Reihe, n = Spaltenzahl
+const PATTERNS = [
+  () => true,
+  (c, r) => (c + r) % 2 === 0,
+  (c, r, n) => Math.abs(c - (n - 1) / 2) <= r + .6,
+  (c, r) => r % 2 === 0 || c % 3 === 1,
+  (c, r, n) => Math.min(c, n - 1 - c, r) % 2 === 0
+];
+let bricks = [], balls = [], extras = [], px = 0, longT = 0;
+
+const G = Spiel({
+  id: 'breakout', nr: 6, titel: 'RADIERER', fach: 'Kunst, 2. Stunde', field: Spiel.breit,
+  hilfe: ['Maus oder Pfeile: Lineal    Klick oder Leertaste: los'], hilfeTouch: ['Finger ziehen: Lineal', 'Loslassen: Papierkugel fliegt'],
+  start: setup, update, draw,
+  note: () => G.level >= 6 ? 'Note: 1 (mit Sternchen)' : G.level >= 4 ? 'Note: 2' : G.level >= 3 ? 'Note: 3' : G.level >= 2 ? 'Note: 4' : 'Note: 5, bitte üben!',
+  icon: () => drawBall(0, 0, .9),
+  press: k => { if (k === 'fire' || k === 'up') launch(); },
+  pointer: (type, x) => { if (type !== 'cancel') px = x; if (type === 'up') launch(); },
+  bild: bl => {
+    drawBricks([0, 1, 2, 3, 4].map(i => ({ x: -180 + i * 72, y: -34, c: COLORS[i], hp: 1 })), bl);
+    setSeed(90 + bl); drawBall(40, 14, 1); drawRuler(20, 38, 120);
+  }
+});
+const { ctx } = G, W = () => G.size.cols * 24, H = 528, PY = H - 34;
+const width = () => longT > 0 ? 190 : 120;
+const speed = () => Math.min(345 + G.level * 20, 500);
+
+function setup() {
+  const n = W() / BW, rows = G.level < 3 ? 5 : 6, p = PATTERNS[(G.level - 1) % PATTERNS.length];
+  bricks = []; extras = []; longT = 0;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < n; c++) if (p(c, r, n))
+    bricks.push({ x: c * BW, y: 48 + r * BH, c: COLORS[r], hp: G.level > 2 && r === 0 ? 2 : 1, p: (rows - r) * 10 });
+  px = W() / 2; serve();
+}
+function serve() { balls = [{ x: px, y: PY - R, vx: 0, vy: 0, v: speed(), stuck: true }]; }
+function launch() {
+  for (const b of balls) if (b.stuck) { b.stuck = false; const a = rand(-.5, .5); b.vx = Math.sin(a) * b.v; b.vy = -Math.cos(a) * b.v; scratch(1600, .08, .25); }
+}
+function hit(b, k) {
+  scratch(900 + rand(0, 700), .07, .28, 2);
+  if (--k.hp) { G.score += 5; return; }
+  bricks.splice(bricks.indexOf(k), 1); G.score += k.p;
+  const x = k.x + BW / 2, y = k.y + BH / 2;
+  G.boom(x, y, 7, k.c); G.smudge(x, y, 20, neon(k.c), .3);           // wegradiert, ein Rest bleibt
+  if (Math.random() < .08) G.say(pick(['RATSCH!', 'ZACK!', 'WEG!', 'PLOPP!']), x, y, k.c);
+  if (Math.random() < .13) extras.push({ x, y, k: pick(['lang', 'drei', 'drei', 'lang', 'plus']) });
+}
+const over = b => bricks.find(k => b.x + R > k.x && b.x - R < k.x + BW && b.y + R > k.y && b.y - R < k.y + BH);
+function moveBall(b, dt) {
+  if (b.stuck) { b.x = px; b.y = PY - R; return; }
+  const n = Math.ceil(b.v * dt / 5), s = dt / n;
+  for (let i = 0; i < n; i++) {
+    let k;
+    b.x += b.vx * s;
+    if (b.x < R || b.x > W() - R) { b.x = Math.max(R, Math.min(W() - R, b.x)); b.vx = -b.vx; scratch(700, .04, .12); }
+    else if ((k = over(b))) { b.x -= b.vx * s; b.vx = -b.vx; hit(b, k); }
+    b.y += b.vy * s;
+    if (b.y < R) { b.y = R; b.vy = Math.abs(b.vy); scratch(700, .04, .12); }
+    else if ((k = over(b))) { b.y -= b.vy * s; b.vy = -b.vy; hit(b, k); }
+    if (b.vy > 0 && b.y + R >= PY && b.y < PY + 12 && Math.abs(b.x - px) < width() / 2 + R) {
+      const a = Math.max(-1, Math.min(1, (b.x - px) / (width() / 2))) * 1.05;   // Rand des Lineals = flacher Winkel
+      b.v = Math.min(b.v * 1.015, 580); b.vx = Math.sin(a) * b.v; b.vy = -Math.cos(a) * b.v; b.y = PY - R;
+      scratch(420, .06, .3);
+    }
+  }
+}
+function update(dt) {
+  if (G.keys.left) px -= 640 * dt;
+  if (G.keys.right) px += 640 * dt;
+  longT -= dt;
+  px = Math.max(width() / 2, Math.min(W() - width() / 2, px));
+  for (const b of balls) moveBall(b, dt);
+  balls = balls.filter(b => b.y < H + 14);
+  for (const e of extras) {
+    e.y += 135 * dt;
+    if (e.y > PY - 12 && e.y < PY + 22 && Math.abs(e.x - px) < width() / 2 + 14) {
+      e.gone = true; G.score += 25; scratch(2200, .08, .3, 3);
+      if (e.k === 'lang') { longT = 14; G.say('30 cm!', px, PY - 40, GREEN); }
+      else if (e.k === 'plus') { G.lives++; G.say('NOCH EINE!', px, PY - 40, RED); }
+      else {
+        G.say('DREI!', px, PY - 40, BLUE);
+        for (const b of balls.slice(0, 3)) if (!b.stuck) for (const t of [-.35, .35]) {
+          const c = Math.cos(t), s = Math.sin(t); balls.push({ ...b, vx: b.vx * c - b.vy * s, vy: b.vx * s + b.vy * c });
+        }
+      }
+    }
+  }
+  extras = extras.filter(e => !e.gone && e.y < H - 6);
+  if (!bricks.length) { G.level++; G.newPage(setup); return; }
+  if (!balls.length) {
+    G.lives--; G.say('MIST!', px, PY - 50, RED, 38); scratch(380, .12, .4, 5); extras = []; longT = 0;
+    if (G.lives > 0) serve(); else G.over();
+  }
+}
+
+// ---------- Zeichnen (ctx = Kuli-Blatt, wird erst nach dem Start benutzt) ----------
+function drawBall(x, y, k) {
+  const c = G.ctx, p = ring(0, 0, R * k, R * k, 9).map((q, i) => { const f = [1.05, .88, 1.1, .95, 1.08, .86, 1.1, .92, 1][i]; return [x + q[0] * f, y + q[1] * f]; });
+  c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fillStyle = '#fffdf4'; c.fill();
+  ink(c, p, true, { w: 1.6, wob: .7, over: 1 });
+  ink(c, [[x - 4 * k, y - 3 * k], [x + 1 * k, y], [x - 2 * k, y + 5 * k]], false, { w: 1, wob: .5, passes: 1 }); ink(c, [[x + 1 * k, y], [x + 6 * k, y - 2 * k]], false, { w: 1, wob: .5, passes: 1 });
+}
+function drawRuler(x, y, w) {
+  const c = G.ctx, h = 19;
+  const wob = Kuli.rnd() * 1e6; setSeed(41); marker(x - w / 2, y, w, h, h, '#ffd84a', .6, .8); setSeed(wob);   // Farbe wackelt nicht
+  ink(c, [[x - w / 2, y], [x + w / 2, y], [x + w / 2, y + h], [x - w / 2, y + h]], true, { w: 1.9, wob: .8 });
+  for (let i = 1; i * 8 < w; i++) ink(c, [[x - w / 2 + i * 8, y + 1], [x - w / 2 + i * 8, y + (i % 5 ? 6 : 11)]], false, { w: 1.1, wob: .3, passes: 1, over: 0 });
+}
+// Textmarker: breite, durchsichtige Striche. Wo sie sich überlappen, wird es dunkler.
+// mess = wie weit schlampig über den Umriss hinaus gemalt wird
+function marker(x, y, w, h, s, color, alpha, mess) {
+  const g = G.ctx, long = w >= h, len = long ? w : h, j = a => Kuli.jit(a);
+  const past = () => s * mess * (Kuli.rnd() < .45 ? .1 + Kuli.rnd() * .17 : Kuli.rnd() * .07);   // meist knapp, öfter mal deutlich drüber
+  g.save(); g.translate(x, y); if (!long) g.transform(0, 1, 1, 0, 0, 0);
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = color;
+  const top = past() * .6, low = past() * .6, e = s * .05;
+  for (const [t, b] of [[-top, s * .57], [s * .44, s + low]]) {   // zwei Bahnen pro Kästchenbreite
+    const l = -past(), q = len + past(), tilt = j(s * .06 * mess);
+    g.globalAlpha = alpha * (.82 + Kuli.rnd() * .18);
+    g.beginPath(); g.moveTo(l, t + tilt); g.quadraticCurveTo(len / 2, t + j(e), q, t - tilt);
+    g.lineTo(q - s * .06, b - tilt); g.quadraticCurveTo(len / 2, b + j(e), l - s * .04, b + tilt); g.closePath(); g.fill();
+  }
+  g.globalAlpha = alpha * .35;                   // beim Absetzen bleibt mehr Farbe stehen
+  g.fillRect(len - s * .13, s * .04, s * .11, s * .9);
+  g.restore();
+}
+// Erst alle Farben, dann alle Umrisse: so liegt der Kuli immer oben
+function drawBricks(list, bl) {
+  for (const k of list) { setSeed(k.x * 7 + k.y * 13 + 5); marker(k.x, k.y, BW, BH, BH, neon(k.c), .76, 1); }
+  for (const k of list) {
+    setSeed(k.x * 7 + k.y + bl);
+    ink(G.ctx, [[k.x + 1, k.y + 1], [k.x + BW - 1, k.y + 1], [k.x + BW - 1, k.y + BH - 1], [k.x + 1, k.y + BH - 1]], true, { w: 1.7, wob: .9, over: 2 });
+    if (k.hp > 1) ink(G.ctx, [[k.x + 7, k.y + 7], [k.x + BW - 7, k.y + 7], [k.x + BW - 7, k.y + BH - 7], [k.x + 7, k.y + BH - 7]], true, { w: 1.8, wob: .8 });
+  }
+}
+function draw(bl) {
+  drawBricks(bricks, bl);
+  for (const e of extras) {                      // Zettelchen mit Extra
+    setSeed(Math.floor(e.x) + bl); const p = [[e.x - 14, e.y - 12], [e.x + 14, e.y - 14], [e.x + 15, e.y + 12], [e.x - 13, e.y + 13]];
+    ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fillStyle = '#fdf6b8'; ctx.fill();
+    const c = { lang: GREEN, drei: BLUE, plus: RED }[e.k];
+    ink(ctx, p, true, { color: c, w: 1.5, wob: .8 }); write(ctx, { lang: 'L', drei: '3', plus: '+' }[e.k], e.x, e.y + 9, 24, { align: 'center', color: c });
+  }
+  setSeed(90 + bl); drawRuler(px, PY, width());
+  balls.forEach((b, i) => { setSeed(95 + i + bl); drawBall(b.x, b.y, 1); });
+  if (balls.some(b => b.stuck) && G.state === 'play') { setSeed(99 + bl); write(ctx, G.TOUCH ? 'Loslassen: los!' : 'Klick oder Leertaste: los!', W() / 2, 330, 24, { align: 'center', alpha: .7 }); }
+}
+</script>
+</body>
+</html>
