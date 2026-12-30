@@ -31,16 +31,16 @@ const sides = new Map();                         // Finger auf dem Blatt: -1 lin
 
 const G = Spiel({
   id: 'karorennen', nr: 9, titel: 'KARORENNEN', gross: 84, fach: 'Verkehrserziehung, 6. Stunde',
-  field: (W, H) => W >= 988 ? Spiel.breit(W) : { cols: 21, rows: Math.max(28, Math.min(36, Math.floor((H - 330) / 24))), cell: 24, top: 108 },
+  field: (W, H) => W >= 840 ? { cols: 36, rows: 22, cell: 24, top: 108 } : { cols: 21, rows: Math.max(28, Math.min(36, Math.floor((H - 330) / 24))), cell: 24, top: 108 },
   hilfe: ['Links, rechts: lenken    Hoch oder Leertaste: Gas    Runter: Bremse', 'Drei Runden. Platz 1 oder 2 kommt weiter!'],
   hilfeTouch: ['Links oder rechts drücken: lenken', 'Gas gibt das Auto von allein', 'Platz 1 oder 2 kommt weiter!'],
   start: setup, update, draw,
   note: () => G.level >= 8 ? 'Note: 1 (mit Sternchen)' : G.level >= 6 ? 'Note: 2' : G.level >= 4 ? 'Note: 3' : G.level >= 2 ? 'Note: 4' : 'Note: 5, bitte üben!',
   icon: () => drawCar(0, 0, -Math.PI / 2, NEON.blau, .62, { passes: 1 }),
   hud: bl => {
-    const x = G.page.W / 2 + 14; setSeed(60 + bl);
-    write(G.ctx, `Runde ${lap()} von ${LAPS}`, x, 46, 23, { align: 'center' });
-    write(G.ctx, 'Platz ' + rank(), x, 80, 25, { align: 'center', color: rank() < 3 ? GREEN : RED });
+    const x = G.page.W / 2 + 60; setSeed(60 + bl);
+    write(G.ctx, `Runde ${lap()} von ${LAPS}`, x - 8, 96, 22, { align: 'right' });   // unter dem Heft-Bändchen
+    write(G.ctx, 'Platz ' + rank(), x + 14, 96, 24, { color: rank() < 3 ? GREEN : RED });
   },
   bild: bl => {
     const c = G.ctx;
