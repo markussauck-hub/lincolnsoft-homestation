@@ -36,7 +36,8 @@ const GAMES = [
   { id: 'mond', file: 'mond.html', name: 'Mondlander', fach: 'Physik', seite: 19, icon: mondIcon },
   { id: 'radierer', file: 'radierer.html', rekord: 'breakout', name: 'Radierer', fach: 'Kunst', seite: 23, icon: steinIcon },
   { id: 'kritzelmonster', file: 'kritzelmonster.html', rekord: 'invaders', name: 'Kritzelmonster', fach: 'Geschichte', seite: 28, icon: monsterIcon },
-  { id: 'kloetzchen', file: 'kloetzchen.html', rekord: 'tetris', name: 'Klötzchen', fach: 'Geometrie', seite: 34, icon: klotzIcon }
+  { id: 'kloetzchen', file: 'kloetzchen.html', rekord: 'tetris', name: 'Klötzchen', fach: 'Geometrie', seite: 34, icon: klotzIcon },
+  { id: 'karorennen', file: 'karorennen.html', name: 'Karorennen', fach: 'Verkehrserziehung', seite: 41, icon: autoIcon }
 ];
 // Textmarker für die Bildchen: ein breiter, durchsichtiger Strich entlang der Punkte
 function mark(g, pts, w, color) {
@@ -98,6 +99,13 @@ function klotzIcon(g) {
   const p = [[-8, -20], [8, -20], [8, -4], [24, -4], [24, 12], [-24, 12], [-24, -4], [-8, -4]];
   paint(g, 21, -8, -20, 16, 16, '#cf9bff'); paint(g, 22, -24, -4, 48, 16, '#cf9bff'); ink(g, p, true, o);
   for (const x of [-8, 8]) ink(g, [[x, -4], [x, 12]], false, { ...o, passes: 1 }); ink(g, [[-8, -4], [8, -4]], false, { ...o, passes: 1 });
+}
+function autoIcon(g) {
+  const o = { w: 1.7, wob: .6, over: 2 }, x = Math.sin(CALMT() * 2) * 3;
+  paint(g, 24, -30, 12, 60, 9, '#fff02e'); ink(g, [[-31, 22], [31, 21]], false, o);
+  paint(g, 25, x - 25, -2, 50, 13, '#5fdcff'); paint(g, 26, x - 11, -13, 20, 10, '#5fdcff');
+  ink(g, [[x - 26, 11], [x - 26, 0], [x - 14, -2], [x - 8, -14], [x + 6, -14], [x + 13, -2], [x + 26, 2], [x + 26, 11]], true, o);
+  for (const q of [-14, 14]) { g.fillStyle = '#f8f5e9'; g.beginPath(); g.arc(x + q, 13, 6, 0, TAU); g.fill(); ink(g, ring(x + q, 13, 6, 6, 8), true, o); }
 }
 const CALMT = () => Kuli.CALM ? 0 : time;
 
